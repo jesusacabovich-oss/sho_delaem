@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Планер</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#ffffff;--card:#f1f3f5;--text:#16181a;--muted:#6b7280;--accent:#2a8fe0;--accent-t:#fff;--done:#9aa3ad;--danger:#e5484d;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -36,7 +37,7 @@ h1{font-size:24px;margin:8px 0 2px}
 .sheet.open{display:flex}
 .form{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .form h2{margin:0 0 12px;font-size:18px}
-.form input{width:100%;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:12px;font:inherit;margin-bottom:10px}
+.form input,.form select{width:100%;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:12px;font:inherit;margin-bottom:10px}
 .row{display:flex;gap:10px}
 .row input{flex:1;min-width:0}
 .ok{width:100%;border:0;background:var(--accent);color:var(--accent-t);padding:13px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
@@ -60,6 +61,7 @@ h1{font-size:24px;margin:8px 0 2px}
     <h2>Новая задача</h2>
     <input id="title" placeholder="Что нужно сделать?" maxlength="120">
     <div class="row"><input id="date" type="date"><input id="time" type="time"></div>
+    <select id="remind"><option value="0">Напомнить в момент начала</option><option value="15">Напомнить за 15 минут</option><option value="60">Напомнить за 1 час</option><option value="1440">Напомнить за 1 день</option></select>
     <button class="ok" id="add">Добавить</button>
   </div>
 </div>
@@ -67,7 +69,7 @@ h1{font-size:24px;margin:8px 0 2px}
 const KEY='planner.tasks';
 let tasks=[],filter='today';
 try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){tasks=[]}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}push()};
 const iso=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 const today=()=>iso(new Date());
 const $=id=>document.getElementById(id);
@@ -111,13 +113,18 @@ $('fab').onclick=open;
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.remove('open')});
 function add(){
   const title=$('title').value.trim();if(!title)return $('title').focus();
-  tasks.push({id:Date.now(),title,date:$('date').value,time:$('time').value,done:false});
+  tasks.push({id:Date.now(),title,date:$('date').value,time:$('time').value,remind:+$('remind').value,done:false});
   save();$('sheet').classList.remove('open');render();
 }
 $('add').onclick=add;
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand();document.documentElement.dataset.theme=tg.colorScheme}catch(e){}}
+const API='';
+const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+function call(path,extra){return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:tg.initData,tz},extra))}).then(r=>r.json())}
+function push(){if(API&&tg&&tg.initData)call('/api/sync',{tasks}).catch(()=>{})}
+if(API&&tg&&tg.initData){call('/api/load').then(r=>{if(r.tasks){tasks=r.tasks;try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}render()}else push()}).catch(()=>{})}
 render();
 </script>
 </body>
