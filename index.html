@@ -183,11 +183,11 @@ $('add').onclick=add;
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand();document.documentElement.dataset.theme=tg.colorScheme}catch(e){}}
-const API='https://intro-investigations-cargo-been.trycloudflare.com';
+let API='';
 const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
 function call(path,extra){return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:tg.initData,tz},extra))}).then(r=>r.json())}
 function push(){if(API&&tg&&tg.initData)call('/api/sync',{tasks}).catch(()=>{})}
-if(API&&tg&&tg.initData){call('/api/load').then(r=>{if(r.tasks){tasks=r.tasks;try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}render()}else push()}).catch(()=>{})}
+fetch('config.json?'+Date.now()).then(r=>r.json()).then(c=>{API=c.api||''}).catch(()=>{}).then(()=>{if(API&&tg&&tg.initData){call('/api/load').then(r=>{if(r.tasks){tasks=r.tasks;try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}render()}else push()}).catch(()=>{})}});
 render();
 </script>
 </body>
