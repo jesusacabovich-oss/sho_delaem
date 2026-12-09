@@ -57,14 +57,19 @@ button{font:inherit;color:inherit}
 .sheet.open{display:flex}
 .form{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .form h2{margin:0 0 12px;font-size:18px}
-.form input,.form select{width:100%;background:var(--bg);color:var(--text);border:0;border-radius:14px;padding:13px;font:inherit;margin-bottom:10px}
+.form input,.form select,.form textarea{width:100%;background:var(--bg);color:var(--text);border:0;border-radius:14px;padding:13px;font:inherit;margin-bottom:10px}
 .row{display:flex;gap:10px}.row input{flex:1;min-width:0}
 .ok{width:100%;border:0;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;padding:14px;border-radius:14px;font-weight:600;cursor:pointer}
+.hero{position:relative}
+.theme{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:18px;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:2px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.body.open .note{display:block}
+.form textarea{resize:none;min-height:72px;font-family:inherit}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="hero"><h1>Мой планер</h1><div class="sub" id="sub"></div><div class="bar"><i id="bar"></i></div></div>
+  <div class="hero"><button class="theme" id="theme" aria-label="Тема"></button><h1>Мой планер</h1><div class="sub" id="sub"></div><div class="bar"><i id="bar"></i></div></div>
 
   <div class="view on" id="v-tasks">
     <div class="tabs" id="tabs">
@@ -96,6 +101,7 @@ button{font:inherit;color:inherit}
   <div class="form">
     <h2>Новая задача</h2>
     <input id="title" placeholder="Что нужно сделать?" maxlength="120">
+    <textarea id="note" placeholder="Описание (необязательно)" maxlength="500"></textarea>
     <div class="row"><input id="date" type="date"><input id="time" type="time"></div>
     <select id="remind"><option value="0">Напомнить в момент начала</option><option value="15">Напомнить за 15 минут</option><option value="60">Напомнить за 1 час</option><option value="1440">Напомнить за 1 день</option></select>
     <button class="ok" id="add">Добавить</button>
@@ -120,7 +126,7 @@ function dayLabel(d){
 }
 const byTime=(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'').localeCompare(b.time||'');
 function taskHTML(x){
-  return `<div class="task ${x.done?'done':''}"><button class="chk" data-id="${x.id}" data-a="tg">${x.done?'✓':''}</button><div class="body"><div class="t">${esc(x.title)}</div>${x.time?`<span class="time">🕒 ${x.time}</span>`:''}</div><button class="del" data-id="${x.id}" data-a="rm" aria-label="Удалить">×</button></div>`;
+  return `<div class="task ${x.done?'done':''}"><button class="chk" data-id="${x.id}" data-a="tg">${x.done?'✓':''}</button><div class="body"><div class="t">${esc(x.title)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}${x.time?`<span class="time">🕒 ${x.time}</span>`:''}</div><button class="del" data-id="${x.id}" data-a="rm" aria-label="Удалить">×</button></div>`;
 }
 function renderTasks(){
   const t=today();
@@ -158,6 +164,8 @@ function render(){
   view==='tasks'?renderTasks():renderCal();
 }
 document.addEventListener('click',e=>{
+  const bd=e.target.closest('.body');
+  if(bd&&!e.target.closest('button')){bd.classList.toggle('open');return}
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a){
     const id=+b.dataset.id;
@@ -169,13 +177,13 @@ document.addEventListener('click',e=>{
   else if(b.dataset.v){view=b.dataset.v;render()}
   else if(b.dataset.f){filter=b.dataset.f;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render()}
 });
-const open=()=>{$('date').value=view==='cal'?sel:today();$('time').value='';$('title').value='';$('sheet').classList.add('open');setTimeout(()=>$('title').focus(),50)};
+const open=()=>{$('date').value=view==='cal'?sel:today();$('time').value='';$('title').value='';$('note').value='';$('sheet').classList.add('open');setTimeout(()=>$('title').focus(),50)};
 $('fab').onclick=open;
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.remove('open')});
 function add(){
   const title=$('title').value.trim();if(!title)return $('title').focus();
   const date=$('date').value;
-  tasks.push({id:Date.now(),title,date,time:$('time').value,remind:+$('remind').value,done:false});
+  tasks.push({id:Date.now(),title,note:$('note').value.trim(),date,time:$('time').value,remind:+$('remind').value,done:false});
   if(view==='cal'&&date){sel=date;cm=new Date(date+'T00:00');cm.setDate(1)}
   save();$('sheet').classList.remove('open');render();
 }
@@ -183,6 +191,12 @@ $('add').onclick=add;
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand();document.documentElement.dataset.theme=tg.colorScheme}catch(e){}}
+const root=document.documentElement;
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+function paintTheme(){$('theme').textContent=isDark()?'☀️':'🌙'}
+try{const sv=localStorage.getItem('planner.theme');if(sv)root.dataset.theme=sv}catch(e){}
+paintTheme();
+$('theme').onclick=()=>{const n=isDark()?'light':'dark';root.dataset.theme=n;try{localStorage.setItem('planner.theme',n)}catch(e){}paintTheme()};
 let API='';
 const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
 function call(path,extra){return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:tg.initData,tz},extra))}).then(r=>r.json())}
