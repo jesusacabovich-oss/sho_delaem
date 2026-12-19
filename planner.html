@@ -8,17 +8,29 @@ button,input,select,textarea{font:inherit;color:inherit;border:0;border-radius:1
 @media(max-width:760px){main{padding:calc(18px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom))}aside{inset:auto 0 0;width:100%;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}aside h2{display:none}nav{grid-template-columns:repeat(4,1fr);gap:2px}nav button{flex-direction:column;gap:4px;padding:8px 0;font-size:11px}section{padding:17px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:last-child{grid-column:span 2}.value{font-size:24px}.stat svg{display:none}header{margin-bottom:14px}.tools{justify-content:start}.tools>*{padding:8px;font-size:13px}.cols,.stack{gap:12px}.stats{margin-bottom:12px}.row{gap:9px}}
 [hidden]{display:none!important}.row.wrap{gap:6px}.row.wrap .dim{font-size:12px;padding:8px 10px}.row.wrap .link{font-size:14px}.flex.wrap .link{font-weight:550;font-size:14px}#result{color:var(--blue);font-size:16px;margin-top:8px}#clock,#manual{padding:10px 0}.row b{text-align:right;max-width:49%}.row.wrap b{max-width:100%}
 .metric{display:block;width:100%;text-align:left;background:none;border-radius:0;padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.metric:last-child{border:0;padding-bottom:0}.metric b{display:block;font-size:clamp(23px,2.4vw,32px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.metric:hover small{color:var(--blue)}.minimal .track{height:4px;margin:6px 0}.minimal .row{padding:15px 0}.minimal .flex.wrap{margin-top:10px}dialog .tools{margin-top:16px}dialog .tools select,dialog .tools input{flex:1 1 100%;font-size:16px}header button svg{display:block}
+.agenda h2:first-letter{text-transform:uppercase}.agenda .grid{margin:18px 0 8px;row-gap:3px}.agenda .grid button{height:clamp(42px,4.6vw,60px);padding-bottom:7px;border-radius:15px;justify-self:center;width:100%;max-width:60px;font-variant-numeric:tabular-nums}.agenda .grid button:hover:not(.pick){background:var(--ctrl)}.agenda .now:not(.pick){box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}.agenda .pick{background:var(--text);color:var(--bg);font-weight:700}.pins{position:absolute;bottom:15%;display:flex;gap:4px;left:0;right:0;justify-content:center}.pin{display:inline-block;width:6px;height:6px;border-radius:50%}.blue{background:var(--blue)}.pick .blue,body.light .agenda .blue{background:#187bdd}.legend small{display:flex;align-items:center;gap:6px}.agenda .group{border-top:1px solid var(--line);margin-top:16px;padding-top:10px;font-size:14px;flex-wrap:wrap;gap:4px}.agenda .group button{text-align:left;font-size:13px}.nothing{padding:10px 0}.agenda .row{border:0}.agenda .row+.row{border-top:1px solid var(--line)}.agenda .row b{font-variant-numeric:tabular-nums}
+@media(max-width:760px){nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}nav button{font-size:clamp(9px,2.7vw,12px);letter-spacing:-.03em;min-width:0}nav button svg{width:20px}.agenda section{padding:14px}.agenda .grid{margin-top:8px;row-gap:1px}.agenda .grid button{height:40px}.agenda .legend{gap:6px}.agenda .legend small{font-size:12px}.agenda h2{font-size:18px}}
+body{--red:#ff7975;--green:#57da85}body.light{--red:#bf292d;--green:#087638}.outflow{background:var(--red)}.inflow{background:var(--green)}.agenda .pick{--red:#c42a30;--green:#087638}body.light .agenda .pick{--red:#ff7975;--green:#57da85}.stat.income .value,.stat.income svg{color:var(--green)}.stat.expense .value,.stat.expense svg{color:var(--red)}
+@media(max-width:540px){header .tools{width:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:6px}header .tools input[type=month]{grid-column:1/-1;width:100%}header .tools>*{width:100%}header .tools button{display:grid;place-items:center}}
 </style>
 <body><aside id="side"></aside><main id="app"></main><dialog id="modal"></dialog>
 <script>
-const strings=`settings|Настройки|Налаштування|Settings|Réglages
+const strings=`monthly|Ежемесячные поступления|Щомісячні надходження|Monthly income|Revenus mensuels
+regular|Добавить поступление|Додати надходження|Add recurring income|Ajouter un revenu mensuel
+expected|Ожидается|Очікується|Expected|En attente
+received|Получено|Отримано|Received|Reçu
+receive|Подтвердить получение|Підтвердити отримання|Mark received|Confirmer la réception
+stopIncome|Остановить с этого месяца? Полученные суммы сохранятся.|Припинити з цього місяця? Отримані суми залишаться.|Stop from this month? Received amounts will remain.|Arrêter dès ce mois ? Les montants reçus seront conservés.
+first|Дата первого поступления|Дата першого надходження|First payment date|Premier versement
 potential|Потенциальный заработок|Потенційний заробіток|Potential earnings|Gains potentiels
 credit|В бюджет|У бюджет|Add to budget|Ajouter au budget
 credited|Зачислено|Зараховано|Credited|Crédité
 undo|Вернуть в потенциальный заработок?|Повернути до потенційного заробітку?|Return to potential earnings?|Reclasser en gains potentiels ?
 bill|Обязательный платёж|Обов’язковий платіж|Required payment|Paiement obligatoire
-sub|Подписка|Підписка|Subscription|Abonnement
-planned|Платежи и подписки|Платежі й підписки|Bills & subscriptions|Paiements et abonnements
+payments|Платежи|Платежі|Payments|Paiements
+planned|Обязательные платежи|Обов’язкові платежі|Required payments|Paiements obligatoires
+prev|Предыдущий месяц|Попередній місяць|Previous month|Mois précédent
+next|Следующий месяц|Наступний місяць|Next month|Mois suivant
 reserve|К оплате|До сплати|Due|À payer
 available|После платежей|Після платежів|After bills|Après paiements
 paid|Оплачено|Сплачено|Paid|Payé
@@ -106,15 +118,37 @@ const t=k=>dict[k][Object.keys(langs).indexOf(lang)],money=n=>new Intl.NumberFor
 function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{alert(t('fail'));return false}}
 function persist(){return put(key,{tasks,pending,lastBatch})}
 function save(id){pending=pending.filter(x=>x.id!==id);pending.push(tasks.find(x=>x.id===id)||{id,remove:true});lastBatch=lastBatch.filter(x=>x.id!==id);persist()}
-const paths={overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',tasks:'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',work:'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',budget:'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',pay:'M3 18l7-7 4 4 7-9M15 6h6v6',theme:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'}
+const paths={cal:'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h1 M12 14h1 M16 14h1 M8 17h1 M12 17h1',overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',tasks:'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',work:'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',budget:'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',pay:'M3 18l7-7 4 4 7-9M15 6h6v6',theme:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'}
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
 const btn=(a,s,cl='link')=>`<button type="button" class="${cl}" data-a="${a}">${s}</button>`,opts=(arr,v,fn=x=>x)=>arr.map(x=>`<option value="${x}" ${x===v?'selected':''}>${fn(x)}</option>`).join('')
-const stat=(k,v,i)=>`<section class="stat"><div class="flex dim">${t(k)}${icon(i)}</div><div class="value">${v}</div></section>`
+const stat=(k,v,i)=>`<section class="stat ${k}"><div class="flex dim">${t(k)}${icon(i)}</div><div class="value">${v}</div></section>`
 function calendar(){
- let d=new Date(sel+'T12:00'),y=d.getFullYear(),m=d.getMonth()
+ const d=new Date(sel+'T12:00'),y=d.getFullYear(),m=d.getMonth(),now=today()
+ const incoming=plans(true)
+ const receipts=incoming.concat(book.rows.filter(r=>r.amount>0&&r.cur===cur&&r.date.startsWith(month)&&!incoming.some(i=>i.id===r.plan)).map(r=>({...r,due:r.date,paid:true})))
+ const dayIncome=receipts.filter(x=>x.due===sel)
+ const bills=plans()
+ const payments=bills.concat(book.rows.filter(r=>r.amount<0&&r.cur===cur&&r.date.startsWith(month)&&!bills.some(b=>b.id===r.plan)).map(r=>({...r,amount:-r.amount,due:r.date,paid:true})))
+ const dayTasks=tasks.filter(x=>x.date===sel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))
+ const dayBills=payments.filter(x=>x.due===sel)
+ const marker=k=>'<i class="pin '+k+'"></i>'
  let cells=Array.from({length:7},(_,i)=>'<small>'+new Date(2024,0,i+1).toLocaleDateString(lang,{weekday:'short'})+'</small>').join('')+'<i></i>'.repeat((new Date(y,m,1).getDay()+6)%7)
- for(let j=1;j<=new Date(y,m+1,0).getDate();j++){let dt=iso(new Date(y,m,j));cells+=btn('day:'+dt,j,(dt===sel?'pick ':'')+(tasks.some(x=>x.date===dt)?'dot':''))}
- return `<div class="flex">${btn('prev','‹','')}<b>${fmt(sel,{month:'long',year:'numeric'})}</b>${btn('next','›','')}</div><div class="grid">${cells}</div>`
+ for(let j=1;j<=new Date(y,m+1,0).getDate();j++){
+  const dt=iso(new Date(y,m,j)),a=tasks.some(x=>x.date===dt),b=payments.some(x=>x.due===dt),c=receipts.some(x=>x.due===dt)
+  cells+=`<button data-a="day:${dt}" class="${dt===sel?'pick':''} ${dt===now?'now':''}" aria-pressed="${dt===sel}" aria-label="${fmt(dt)}${a?', '+t('tasks'):''}${b?', '+t('payments'):''}${c?', '+t('income'):''}">${j}<span class="pins">${a?marker('blue'):''}${b?marker('outflow'):''}${c?marker('inflow'):''}</span></button>`
+ }
+ const empty='<small class="nothing">'+t('empty')+'</small>'
+ return `<div class="cols agenda"><section>
+ <div class="flex"><button aria-label="${t('prev')}" data-a="prev">‹</button><h2>${fmt(sel,{month:'long',year:'numeric'})}</h2><button aria-label="${t('next')}" data-a="next">›</button></div>
+ <div class="grid">${cells}</div>
+ <div class="flex wrap legend"><small>${marker('blue')}${t('tasks')}</small><small>${marker('outflow')}${t('payments')}</small><small>${marker('inflow')}${t('income')}</small>${btn('today',t('today'))}</div></section>
+ <section><h2>${fmt(sel,{weekday:'long',day:'numeric',month:'long'})}</h2>
+ <div class="flex group"><b>${t('tasks')}</b>${btn('new','＋ '+t('new'))}</div>
+ ${dayTasks.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s>'+esc(x.title)+'</s>':esc(x.title)}<small>${esc(x.note)}</small></button><b>${esc(x.time)}</b></div>`).join('')||empty}
+ ${pending.length?btn('send',t('send')+' · '+pending.length,'primary full'):''}
+ ${dayIncome.length?`<div class="flex group"><b>${t('income')}</b></div>${dayIncome.map(x=>`<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid?'received':'expected')}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid?'':btn('receive:'+x.id,t('receive'))}</div>`).join('')}`:''}
+ <div class="flex group"><b>${t('payments')}</b>${btn('bill','＋ '+t('bill'))}</div>
+ ${dayBills.map(x=>`<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}${x.repeat?' ↻':''}<small>${x.paid?'✓ '+t('paid'):t('reserve')}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid?'':btn('settle:'+x.id,t('mark'))}</div>`).join('')||empty}</section></div>`
 }
 let folded=false;
 function taskView(){
@@ -122,8 +156,8 @@ function taskView(){
  let list=tasks.filter(x=>filter==='cal'?x.date===sel:filter==='today'?x.date===today():filter==='done'?x.done:true).sort((a,b)=>Number(a.done)-Number(b.done)||((a.date||'z')+a.time).localeCompare((b.date||'z')+b.time))
  const foldable=page==='overview'&&['today','cal'].includes(filter)&&list.length>1
  return `<section><div class="flex"><div><small class="cap">${t('day')}</small><h2>${fmt(today(),{weekday:'long',day:'numeric',month:'long'})}</h2><small>${t('done')} · ${n} / ${day.length}</small></div><div class="ring" style="background:conic-gradient(#439cff ${pct}%,var(--ctrl) 0)"><b>${pct}%</b></div></div>
- <div class="tabs">${['today','all','done','cal'].map(k=>btn('filter:'+k,t(k),filter===k?'active':'')).join('')}</div>
- ${filter==='cal'?calendar():''}
+ <div class="tabs">${['today','all','done'].map(k=>btn('filter:'+k,t(k),filter===k?'active':'')).join('')}</div>
+ 
  ${foldable?btn('fold',t(folded?'expand':'collapse')+' · '+list.length+(folded?' ▾':' ▴')):''}
  ${foldable&&folded?'':list.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s class="dim">'+esc(x.title)+'</s>':esc(x.title)}<small>${esc(x.note)}</small><small style="color:var(--blue)">${fmt(x.date)} ${esc(x.time)}</small></button>${btn('delete:'+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>'}
  ${btn('new','＋ '+t('new'))}
@@ -142,25 +176,31 @@ function elapsed(a,b){
  return (mins(b)-mins(a)+1440)%1440
 }
 function wage(x){return Math.round(x.minutes*x.rate/60)}
-function plans(){
+function plans(incoming=false){
  const end=new Date(+month.slice(0,4),+month.slice(5),0).getDate()
- return (book.plans||[]).filter(x=>x.cur===cur&&x.date.slice(0,7)<=month&&(x.repeat||x.date.startsWith(month))&&(!x.stop||month<x.stop)).map(x=>({...x,due:month+'-'+String(Math.min(end,+x.date.slice(8))).padStart(2,'0'),paid:book.rows.some(r=>r.plan===x.id&&r.cur===cur&&r.date.startsWith(month))})).sort((a,b)=>a.due.localeCompare(b.due))
+ return (book.plans||[]).filter(x=>(x.kind==="regular")===incoming&&x.cur===cur&&x.date.slice(0,7)<=month&&(x.repeat||x.date.startsWith(month))&&(!x.stop||month<x.stop)).map(x=>({...x,due:month+'-'+String(Math.min(end,+x.date.slice(8))).padStart(2,'0'),paid:book.rows.some(r=>r.plan===x.id&&r.cur===cur&&r.date.startsWith(month))})).sort((a,b)=>a.due.localeCompare(b.due))
 }
 function planView(){
  const items=plans(),reserve=items.reduce((n,x)=>n+(x.paid?0:x.amount),0),{income,spent}=totals()
  return `<section><h2>${t('planned')}</h2><div class="flex wrap"><small>${t('reserve')} · ${money(reserve)}</small><small>${t('available')} · ${money(income-spent-reserve)}</small></div>
- ${items.map(x=>`<div class="row wrap"><div class="grow" style="min-width:110px">${esc(x.name)}<small>${fmt(x.due)} · ${t(x.kind)} ${x.repeat?'↻':''}</small></div><b>${money(x.amount)}</b><div style="width:100%" class="flex wrap">${x.paid?'<span style="color:var(--green)">✓ '+t('paid')+'</span>':btn('settle:'+x.id,t('mark'))}${btn('stop:'+x.id,t(x.repeat?'stop':'erase'),'dim')}</div></div>`).join('')}
- <div class="flex wrap">${btn('bill','＋ '+t('bill'))}${btn('sub','＋ '+t('sub'))}</div></section>`
+ ${items.map(x=>`<div class="row wrap"><div class="grow" style="min-width:110px">${esc(x.name)}<small>${fmt(x.due)}${x.repeat?' · '+t('repeat'):''}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b><div style="width:100%" class="flex wrap">${x.paid?'<span class="dim">✓ '+t('paid')+'</span>':btn('settle:'+x.id,t('mark'))}${btn('stop:'+x.id,t(x.repeat?'stop':'erase'),'dim')}</div></div>`).join('')}
+ <div class="flex wrap">${btn('bill','＋ '+t('bill'))}</div></section>`
+}
+function incomeView(){
+ const entries=plans(true),due=entries.reduce((n,x)=>n+(x.paid?0:x.amount),0)
+ return `<section><h2>${t('monthly')}</h2>${entries.length?'<small>'+t('expected')+' · '+money(due)+'</small>':''}
+ ${entries.map(x=>`<div class="row wrap"><div class="grow">${esc(x.name)}<small>${fmt(x.due)}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b><div class="flex wrap" style="width:100%">${x.paid?'<span>✓ '+t('received')+'</span>':btn('receive:'+x.id,t('receive'))}${btn('stop:'+x.id,t('stop'),'dim')}</div></div>`).join('')}
+ ${btn('regular','＋ '+t('regular'))}</section>`
 }
 function actions(a,id){
  if(a==='credit')for(const x of totals().rows)if(x.minutes&&!x.credited&&wage(x)>0)x.credited=true
- if(a==='settle'){
-  const x=plans().find(z=>z.id===id)
-  if(x&&!x.paid)book.rows.unshift({cur,name:x.name,id:nextId(),date:x.due,plan:id,amount:-x.amount})
+ if(a==='settle'||a==='receive'){
+  const x=plans(a==='receive').find(z=>z.id===id)
+  if(x&&!x.paid)book.rows.unshift({cur,name:x.name,id:nextId(),date:x.due,plan:id,amount:a==='receive'?x.amount:-x.amount})
  }
  if(a==='stop'){
   const x=book.plans.find(z=>z.id===id)
-  if(x&&confirm(t('stopQ')))x.stop=month
+  if(x&&confirm(t(x.kind==='regular'?'stopIncome':'stopQ')))x.stop=month
  }
  if(a==='undo'&&confirm(t('undo')))book.rows.find(z=>z.id===id).credited=false
  if(a==='remove'&&confirm(t(book.rows.find(z=>z.id===id)?.credited?'removePaid':'del')))book.rows=book.rows.filter(z=>z.id!==id)
@@ -188,33 +228,29 @@ function summaryView({mins,potential,income,spent}){
 function tools(){
  return `<div class="flex tools">${page==='tasks'?'':'<input id="month" aria-label="'+t('month')+'" type="month" value="'+month+'">'}<select id="lang" aria-label="${t('lang')}">${opts(Object.keys(langs),lang,x=>langs[x])}</select><select id="cur" aria-label="${t('currency')}">${opts(curr,cur)}</select><button aria-label="${t('theme')}" data-a="theme">${icon('theme')}</button></div>`
 }
-function settings(){
- $('modal').innerHTML='<div class="flex"><h2>'+t('settings')+'</h2>'+btn('close','×','remove')+'</div>'+tools()
- $('modal').showModal()
-}
-
 function render(){
  document.documentElement.lang=lang;document.title=t('planner');document.body.className=light?'light':''
- $('side').innerHTML='<h2>'+t('planner')+'.</h2><nav>'+['overview','tasks','work','budget'].map(k=>btn('nav:'+k,icon(k)+t(k),page===k?'active':'')).join('')+'</nav>'
+ $('side').innerHTML='<h2>'+t('planner')+'.</h2><nav>'+['overview','tasks','cal','work','budget'].map(k=>btn('nav:'+k,icon(k)+t(k),page===k?'active':'')).join('')+'</nav>'
  const {rows,mins,pay,potential,income,spent,limit}=totals(),work=page==='work',overview=page==='overview'
  const budget=`<section><div class="flex wrap"><div><h2>${t('limit')}</h2><small>${limit==null?'—':money(limit)}</small></div>${btn('limit',t('set'))}</div><div class="track"><div style="width:${Math.min(100,spent/(limit||1)*100)}%;background:${limit!=null&&spent>limit?'#ff756a':'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential?btn('credit','＋ '+t('credit'),''):''}</div>${btn('tx','＋ '+t('tx'),'primary full')}</section>`
  const hours=`<section><div class="flex"><h2>${t('hours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift','＋ '+t('shift'),'primary full')}</section>`
- const history='<section><h2>'+t('history')+'</h2>'+(rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>`<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work?'· '+money(x.rate)+' / '+t('h')+(x.from?' · '+esc(x.from)+'–'+esc(x.to)+(x.from>x.to?' (+1)':''):''):''} ${x.credited?' · '+t('credited'):''}</small></div><b style="color:${x.amount>0?'var(--green)':'inherit'}">${work?duration(x.minutes):money(x.credited?wage(x):x.amount)}${work?'<small>'+money(Math.round(x.minutes*x.rate/60))+'</small>':''}</b>${btn((!work&&x.credited?'undo:':'remove:')+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>')+'</section>'
+ const history='<section><h2>'+t('history')+'</h2>'+(rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>`<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work?'· '+money(x.rate)+' / '+t('h')+(x.from?' · '+esc(x.from)+'–'+esc(x.to)+(x.from>x.to?' (+1)':''):''):''} ${x.credited?' · '+t('credited'):''}</small></div><b style="color:${work?'inherit':x.credited||x.amount>0?'var(--green)':'var(--red)'}">${work?duration(x.minutes):money(x.credited?wage(x):x.amount)}${work?'<small>'+money(Math.round(x.minutes*x.rate/60))+'</small>':''}</b>${btn((!work&&x.credited?'undo:':'remove:')+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>')+'</section>'
  const stats=page==='budget'?stat('income',money(income),'pay')+stat('expense',money(spent),'budget')+stat('balance',money(income-spent),'overview'):''
- $('app').innerHTML=`<header><h1>${t(page)}</h1>${overview?'<button data-a="settings" aria-label="'+t('settings')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>':tools()}</header>
- ${stats?'<div class="stats">'+stats+'</div>':''}${page==='tasks'?taskView():overview?summaryView({mins,potential,income,spent}):'<div class="cols">'+history+(work?hours:'<div class="stack">'+budget+planView()+'</div>')+'</div>'}
- ${page==='tasks'||overview?'':'<details><summary>'+t('backup')+' / '+t('restore')+'</summary><small>'+t('local')+'</small>'+btn('backup',t('backup'))+'<label>'+t('restore')+'<input type="file" id="restore" accept=".json"></label></details>'}`
+ $('app').innerHTML=`<header><h1>${t(page)}</h1>${page==='cal'?'<select id="cur" aria-label="'+t('currency')+'">'+opts(curr,cur)+'</select>':tools()}</header>
+ ${stats?'<div class="stats">'+stats+'</div>':''}${page==='cal'?calendar():page==='tasks'?taskView():overview?summaryView({mins,potential,income,spent}):'<div class="cols">'+history+(work?hours:'<div class="stack">'+budget+incomeView()+planView()+'</div>')+'</div>'}
+ ${page==='tasks'||page==='cal'||overview?'':'<details><summary>'+t('backup')+' / '+t('restore')+'</summary><small>'+t('local')+'</small>'+btn('backup',t('backup'))+'<label>'+t('restore')+'<input type="file" id="restore" accept=".json"></label></details>'}`
 }
 function form(k,id){
- const x=tasks.find(z=>z.id===id)||{},task=k==='new',plan=['bill','sub'].includes(k),shift=k==='shift',limit=k==='limit',date=task?(x.date??(filter==='cal'?sel:today())):month===today().slice(0,7)?today():month+'-01'
- const input=(key,type='text',v='',a='')=>`<label>${t(key)}<input name="${key}" type="${type}" value="${esc(v)}" ${a}></label>`
+ const x=tasks.find(z=>z.id===id)||{},task=k==='new',plan=k==='bill'||k==='regular',shift=k==='shift',limit=k==='limit',date=task?(x.date??(page==='cal'?sel:today())):page==='cal'?sel:month===today().slice(0,7)?today():month+'-01'
+ const input=(key,type='text',v='',a='')=>`<label>${t(k==='regular'&&key==='date'?'first':key)}<input name="${key}" type="${type}" value="${esc(v)}" ${a}></label>`
  const num=(key,v='',min='0')=>input(key,'number',v,'required step="0.01" min="'+min+'" max="999999999"')
  $('modal').innerHTML=`<form id="entry"><h2>${t(k)} ${task?'':'· '+cur}</h2>
  ${limit?month+num('limit',book.limits[cur+month]==null?'':book.limits[cur+month]/100):
- input(task?'name':shift?'project':'category','text',x.title,'required maxlength="120"')+input('date','date',date,task?'':'required')+
+ input(task?'name':shift?'project':'category','text',x.title,'required maxlength="120"')+input('date','date',date,task&&page!=='cal'?'':'required')+
  (task?`<label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>${input('time','time',x.time)}<label>${t('rem')}<select name="rem">${opts([0,15,60,1440],x.remind||0,n=>n?t('before').replace('{0}',n):t('start'))}</select></label>`:
  shift?'<label>'+t('type')+'<select id="mode" name="mode">'+opts(['interval','manual'],'interval',t)+'</select></label><div id="clock"><div class="flex">'+input('from','time','','required')+input('to','time','','required')+'</div><small id="result"></small></div><div id="manual" hidden><div class="flex">'+input('hours','number',0,'required min="0" max="24"')+input('min','number',0,'required min="0" max="59"')+'</div></div>'+num('rate',(book.rows.find(r=>r.minutes&&r.cur===cur)?.rate??0)/100):
- plan?num('sum','','0.01')+'<label class="flex">'+t('repeat')+'<input style="width:22px;height:22px" name="repeat" type="checkbox" '+(k==='sub'?'checked':'')+'></label>':
+ k==='regular'?num('sum','','0.01')+'<small>'+t('repeat')+'</small>':
+ plan?num('sum','','0.01')+'<label class="flex">'+t('repeat')+'<input style="width:22px;height:22px" name="repeat" type="checkbox" ></label>':
  '<label>'+t('type')+'<select name="type">'+opts(['expense','income'],'expense',t)+'</select></label>'+num('sum','','0.01'))}
  <div class="flex">${btn('close',t('cancel'))}<button class="primary">${t('save')}</button></div></form>`
  if(shift){
@@ -234,10 +270,10 @@ function form(k,id){
   if(task){
    const item={id:x.id||Date.now(),date:f.date,time:f.time,title:name,note:f.note,remind:+f.rem,done:x.done||false}
    folded=false;tasks=tasks.filter(y=>y.id!==item.id).concat(item);save(item.id)
-   if(filter==='cal'&&item.date)sel=item.date;else filter=item.date===today()?'today':'all'
+   if(page==='cal'&&item.date){sel=item.date;month=sel.slice(0,7)}else filter=item.date===today()?'today':'all'
   }else{
    if(limit)book.limits[cur+month]=Math.round(f.limit*100)
-   else if(plan){month=f.date.slice(0,7);(book.plans??=[]).push({id:nextId(),cur,date:f.date,name,amount:Math.round(f.sum*100),kind:k,repeat:!!f.repeat})}
+   else if(plan){if(page==='cal')sel=f.date;month=f.date.slice(0,7);(book.plans??=[]).push({id:nextId(),cur,date:f.date,name,amount:Math.round(f.sum*100),kind:k,repeat:k==='regular'||!!f.repeat})}
    else {month=f.date.slice(0,7);book.rows.unshift({cur,name,id:nextId(),date:f.date,...(shift?{minutes,from:f.from,to:f.to,rate:Math.round(f.rate*100)}:{amount:Math.round(f.sum*100)*(f.type==='expense'?-1:1)})})}
    put(fk,book)
   }
@@ -262,18 +298,19 @@ function backup(){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return
  const [a,v]=b.dataset.a.split(':'),id=Number(v)
- if(a==='settings')return settings()
- if(a==='nav'){if(v==='overview')filter='today';page=v;window.scrollTo(0,0)}
+
+ if(a==='nav'){if(v==='overview')filter='today';if(v==='cal'&&sel.slice(0,7)!==month)sel=month===today().slice(0,7)?today():month+'-01';page=v;window.scrollTo(0,0)}
  if(a==='theme'){if($('modal').open)$('modal').close();light=!light;put(pk,{lang,cur,light})}
  if(a==='filter'){filter=v;folded=false}
- if(a==='day'){sel=v;folded=false}
- if(['prev','next'].includes(a)){let d=new Date(sel+'T12:00');d.setDate(1);d.setMonth(d.getMonth()+(a==='prev'?-1:1));sel=iso(d)}
- if(['new','shift','limit','tx','edit','bill','sub'].includes(a))return form(a==='edit'?'new':a,id)
+ if(a==='today'){sel=today();month=sel.slice(0,7)}
+ if(a==='day'){sel=v;month=sel.slice(0,7);folded=false}
+ if(['prev','next'].includes(a)){let d=new Date(sel+'T12:00');d.setDate(1);d.setMonth(d.getMonth()+(a==='prev'?-1:1));sel=iso(d);month=sel.slice(0,7)}
+ if(['new','shift','limit','tx','edit','bill','regular'].includes(a))return form(a==='edit'?'new':a,id)
  if(a==='close')return $('modal').close()
  if(a==='toggle'){const x=tasks.find(z=>z.id===id);x.done=!x.done;save(id)}
  if(a==='delete'&&confirm(t('del'))){tasks=tasks.filter(z=>z.id!==id);save(id)}
  if(a==='fold')folded=!folded
- if(['credit','undo','settle','stop','remove'].includes(a))actions(a,id)
+ if(['credit','undo','receive','settle','stop','remove'].includes(a))actions(a,id)
  if(a==='send'||a==='retry')return transmit(a==='retry')
  if(a==='backup')return backup()
  render()
@@ -292,13 +329,13 @@ document.addEventListener('change',async e=>{
     if(!Array.isArray(data)||!data.every(x=>Number.isSafeInteger(x.id)&&x.id>0&&typeof x.title==='string'&&typeof x.note==='string'&&(x.date===''||validDate(x.date))&&typeof x.time==='string'&&/^(\d\d:\d\d)?$/.test(x.time)&&[0,15,60,1440].includes(x.remind)&&typeof x.done==='boolean'))throw Error()
     if(confirm(t('replace'))){tasks=data;lastBatch=[];persist();filter='all'}
    }else{
-    if(data.plans!==undefined&&(!Array.isArray(data.plans)||!data.plans.every(x=>Number.isSafeInteger(x.id)&&legacy.includes(x.cur)&&validDate(x.date)&&typeof x.name==='string'&&['bill','sub'].includes(x.kind)&&Number.isSafeInteger(x.amount)&&x.amount>0&&typeof x.repeat==='boolean')))throw Error()
+    if(data.plans!==undefined&&(!Array.isArray(data.plans)||!data.plans.every(x=>Number.isSafeInteger(x.id)&&legacy.includes(x.cur)&&validDate(x.date)&&typeof x.name==='string'&&['bill','sub','regular'].includes(x.kind)&&Number.isSafeInteger(x.amount)&&x.amount>0&&typeof x.repeat==='boolean')))throw Error()
     if(!Array.isArray(data.rows)||!data.rows.every(x=>Number.isSafeInteger(x.id)&&legacy.includes(x.cur)&&validDate(x.date)&&typeof x.name==='string'&&(x.minutes?Number.isInteger(x.minutes)&&x.minutes>0&&x.minutes<=1440&&Number.isSafeInteger(x.rate)&&x.rate>=0&&x.amount===undefined:Number.isSafeInteger(x.amount)))||!data.limits||typeof data.limits!=='object'||!Object.values(data.limits).every(n=>Number.isSafeInteger(n)&&n>=0))throw Error()
     if(confirm(t('overwrite'))&&put(fk,data))book=data
    }
   }catch{alert(t('error'))}finally{e.target.value=''}
  }else return
- put(pk,{lang,cur,light});render();if($('modal').open&&page==='overview')settings()
+ put(pk,{lang,cur,light});render()
 })
 try{tg?.ready();tg?.expand()}catch{}
 render()
