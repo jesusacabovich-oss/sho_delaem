@@ -7,10 +7,12 @@ button,input,select,textarea{font:inherit;color:inherit;border:0;border-radius:1
 @media(max-width:1020px){.cols{grid-template-columns:minmax(0,1fr)}main{padding-left:196px}aside{width:178px}.stats{gap:8px}.stat{padding:14px}}
 @media(max-width:760px){main{padding:calc(18px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom))}aside{inset:auto 0 0;width:100%;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}aside h2{display:none}nav{grid-template-columns:repeat(4,1fr);gap:2px}nav button{flex-direction:column;gap:4px;padding:8px 0;font-size:11px}section{padding:17px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:last-child{grid-column:span 2}.value{font-size:24px}.stat svg{display:none}header{margin-bottom:14px}.tools{justify-content:start}.tools>*{padding:8px;font-size:13px}.cols,.stack{gap:12px}.stats{margin-bottom:12px}.row{gap:9px}}
 [hidden]{display:none!important}.row.wrap{gap:6px}.row.wrap .dim{font-size:12px;padding:8px 10px}.row.wrap .link{font-size:14px}.flex.wrap .link{font-weight:550;font-size:14px}#result{color:var(--blue);font-size:16px;margin-top:8px}#clock,#manual{padding:10px 0}.row b{text-align:right;max-width:49%}.row.wrap b{max-width:100%}
+.metric{display:block;width:100%;text-align:left;background:none;border-radius:0;padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.metric:last-child{border:0;padding-bottom:0}.metric b{display:block;font-size:clamp(23px,2.4vw,32px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.metric:hover small{color:var(--blue)}.minimal .track{height:4px;margin:6px 0}.minimal .row{padding:15px 0}.minimal .flex.wrap{margin-top:10px}dialog .tools{margin-top:16px}dialog .tools select,dialog .tools input{flex:1 1 100%;font-size:16px}header button svg{display:block}
 </style>
 <body><aside id="side"></aside><main id="app"></main><dialog id="modal"></dialog>
 <script>
-const strings=`potential|Потенциальный заработок|Потенційний заробіток|Potential earnings|Gains potentiels
+const strings=`settings|Настройки|Налаштування|Settings|Réglages
+potential|Потенциальный заработок|Потенційний заробіток|Potential earnings|Gains potentiels
 credit|В бюджет|У бюджет|Add to budget|Ajouter au budget
 credited|Зачислено|Зараховано|Credited|Crédité
 undo|Вернуть в потенциальный заработок?|Повернути до потенційного заробітку?|Return to potential earnings?|Reclasser en gains potentiels ?
@@ -169,17 +171,39 @@ function totals(){
  const sum=f=>rows.reduce((s,x)=>s+f(x),0)
  return {rows,mins:sum(x=>x.minutes||0),pay:sum(x=>x.minutes?Math.round(x.minutes*x.rate/60):0),potential:sum(x=>x.minutes&&!x.credited?wage(x):0),income:sum(x=>x.minutes&&x.credited?wage(x):Math.max(0,x.amount||0)),spent:sum(x=>Math.max(0,-x.amount||0)),limit:book.limits[cur+month]}
 }
+function summaryView({mins,potential,income,spent}){
+ const day=tasks.filter(x=>x.date===today()).sort((x,y)=>Number(x.done)-Number(y.done)||(x.time||'99').localeCompare(y.time||'99'))
+ const done=day.filter(x=>x.done).length
+ const remaining=income-spent-plans().reduce((s,x)=>s+(x.paid?0:x.amount),0)
+ const metric=(key,value,dest)=>`<button class="metric" data-a="nav:${dest}"><small>${t(key)}</small><b>${value}</b></button>`
+ const compact=day.length>1&&folded
+ return `<div class="cols minimal"><section>
+ <div class="flex"><h2>${t('today')}</h2><span class="dim">${fmt(today())}</span></div>
+ ${day.length?`<div class="flex"><small>${t('done')} · ${done} / ${day.length}</small>${day.length>1?btn('fold',t(compact?'expand':'collapse')+(compact?' ▾':' ▴')):''}</div><div class="track"><div style="background:var(--blue);width:${100*done/day.length}%"></div></div>`:''}
+ ${compact?'':day.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s class="dim">'+esc(x.title)+'</s>':esc(x.title)}</button><small>${esc(x.time)}</small></div>`).join('')||'<div class="empty">'+t('empty')+'</div>'}
+ <div class="flex wrap">${btn('new','＋ '+t('new'))}${pending.length?btn('send',t('send')+' · '+pending.length,''):''}</div></section>
+ <section><h2 style="text-transform:capitalize">${fmt(month+'-01',{month:'long',year:'numeric'})}</h2>
+ ${metric('hours',duration(mins),'work')}${metric('potential',money(potential),'work')}${metric('available',money(remaining),'budget')}</section></div>`
+}
+function tools(){
+ return `<div class="flex tools">${page==='tasks'?'':'<input id="month" aria-label="'+t('month')+'" type="month" value="'+month+'">'}<select id="lang" aria-label="${t('lang')}">${opts(Object.keys(langs),lang,x=>langs[x])}</select><select id="cur" aria-label="${t('currency')}">${opts(curr,cur)}</select><button aria-label="${t('theme')}" data-a="theme">${icon('theme')}</button></div>`
+}
+function settings(){
+ $('modal').innerHTML='<div class="flex"><h2>'+t('settings')+'</h2>'+btn('close','×','remove')+'</div>'+tools()
+ $('modal').showModal()
+}
+
 function render(){
  document.documentElement.lang=lang;document.title=t('planner');document.body.className=light?'light':''
  $('side').innerHTML='<h2>'+t('planner')+'.</h2><nav>'+['overview','tasks','work','budget'].map(k=>btn('nav:'+k,icon(k)+t(k),page===k?'active':'')).join('')+'</nav>'
  const {rows,mins,pay,potential,income,spent,limit}=totals(),work=page==='work',overview=page==='overview'
- const budget=`<section><div class="flex"><h2>${t('budget')}</h2>${icon('budget')}</div><small>${t('expense')}</small><div class="value">${money(spent)}</div><div class="flex wrap"><small>${t('limit')} · ${limit==null?'—':money(limit)}</small>${btn('limit',t('set'))}</div><div class="track"><div style="width:${Math.min(100,spent/(limit||1)*100)}%;background:${limit!=null&&spent>limit?'#ff756a':'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential?btn('credit','＋ '+t('credit'),''):''}</div><div class="flex"><small>${t('balance')}</small><b>${money(income-spent)}</b></div>${btn('tx','＋ '+t('tx'),'primary full')}</section>`
+ const budget=`<section><div class="flex wrap"><div><h2>${t('limit')}</h2><small>${limit==null?'—':money(limit)}</small></div>${btn('limit',t('set'))}</div><div class="track"><div style="width:${Math.min(100,spent/(limit||1)*100)}%;background:${limit!=null&&spent>limit?'#ff756a':'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential?btn('credit','＋ '+t('credit'),''):''}</div>${btn('tx','＋ '+t('tx'),'primary full')}</section>`
  const hours=`<section><div class="flex"><h2>${t('hours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift','＋ '+t('shift'),'primary full')}</section>`
  const history='<section><h2>'+t('history')+'</h2>'+(rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>`<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work?'· '+money(x.rate)+' / '+t('h')+(x.from?' · '+esc(x.from)+'–'+esc(x.to)+(x.from>x.to?' (+1)':''):''):''} ${x.credited?' · '+t('credited'):''}</small></div><b style="color:${x.amount>0?'var(--green)':'inherit'}">${work?duration(x.minutes):money(x.credited?wage(x):x.amount)}${work?'<small>'+money(Math.round(x.minutes*x.rate/60))+'</small>':''}</b>${btn((!work&&x.credited?'undo:':'remove:')+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>')+'</section>'
- const stats=overview?stat('hours',duration(mins),'work')+stat('potential',money(potential),'pay')+stat('left',limit==null?'—':money(limit-spent),'budget'):page==='budget'?stat('income',money(income),'pay')+stat('expense',money(spent),'budget')+stat('balance',money(income-spent),'overview'):''
- $('app').innerHTML=`<header><h1>${t(page)}</h1><div class="flex tools">${page==='tasks'?'':'<input id="month" aria-label="'+t('month')+'" type="month" value="'+month+'">'}<select id="lang" aria-label="${t('lang')}">${opts(Object.keys(langs),lang,x=>langs[x])}</select><select id="cur" aria-label="${t('currency')}">${opts(curr,cur)}</select><button aria-label="${t('theme')}" data-a="theme">${icon('theme')}</button></div></header>
- ${stats?'<div class="stats">'+stats+'</div>':''}${page==='tasks'?taskView():overview?'<div class="cols">'+taskView()+'<div class="stack">'+budget+hours+planView()+'</div></div>':'<div class="cols">'+history+(work?hours:'<div class="stack">'+budget+planView()+'</div>')+'</div>'}
- ${page==='tasks'?'':'<details><summary>'+t('backup')+' / '+t('restore')+'</summary><small>'+t('local')+'</small>'+btn('backup',t('backup'))+'<label>'+t('restore')+'<input type="file" id="restore" accept=".json"></label></details>'}`
+ const stats=page==='budget'?stat('income',money(income),'pay')+stat('expense',money(spent),'budget')+stat('balance',money(income-spent),'overview'):''
+ $('app').innerHTML=`<header><h1>${t(page)}</h1>${overview?'<button data-a="settings" aria-label="'+t('settings')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>':tools()}</header>
+ ${stats?'<div class="stats">'+stats+'</div>':''}${page==='tasks'?taskView():overview?summaryView({mins,potential,income,spent}):'<div class="cols">'+history+(work?hours:'<div class="stack">'+budget+planView()+'</div>')+'</div>'}
+ ${page==='tasks'||overview?'':'<details><summary>'+t('backup')+' / '+t('restore')+'</summary><small>'+t('local')+'</small>'+btn('backup',t('backup'))+'<label>'+t('restore')+'<input type="file" id="restore" accept=".json"></label></details>'}`
 }
 function form(k,id){
  const x=tasks.find(z=>z.id===id)||{},task=k==='new',plan=['bill','sub'].includes(k),shift=k==='shift',limit=k==='limit',date=task?(x.date??(filter==='cal'?sel:today())):month===today().slice(0,7)?today():month+'-01'
@@ -238,8 +262,9 @@ function backup(){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return
  const [a,v]=b.dataset.a.split(':'),id=Number(v)
+ if(a==='settings')return settings()
  if(a==='nav'){if(v==='overview')filter='today';page=v;window.scrollTo(0,0)}
- if(a==='theme'){light=!light;put(pk,{lang,cur,light})}
+ if(a==='theme'){if($('modal').open)$('modal').close();light=!light;put(pk,{lang,cur,light})}
  if(a==='filter'){filter=v;folded=false}
  if(a==='day'){sel=v;folded=false}
  if(['prev','next'].includes(a)){let d=new Date(sel+'T12:00');d.setDate(1);d.setMonth(d.getMonth()+(a==='prev'?-1:1));sel=iso(d)}
@@ -273,7 +298,7 @@ document.addEventListener('change',async e=>{
    }
   }catch{alert(t('error'))}finally{e.target.value=''}
  }else return
- put(pk,{lang,cur,light});render()
+ put(pk,{lang,cur,light});render();if($('modal').open&&page==='overview')settings()
 })
 try{tg?.ready();tg?.expand()}catch{}
 render()
