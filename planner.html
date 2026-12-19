@@ -1,257 +1,202 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Планер</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Planner</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#f4f5fb;--card:#ffffff;--text:#1d1f2b;--muted:#8186a0;--a1:#6c5ce7;--a2:#8f7dff;--soft:#ece9ff;--done:#a9adc2;--danger:#e5484d;--shadow:0 2px 10px rgba(60,50,120,.08);
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141c;--card:#1c1f2b;--text:#eef0f6;--muted:#8a90a5;--a1:#7b6cf0;--a2:#a395ff;--soft:#2a2750;--done:#5e647a;--shadow:none;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12141c;--card:#1c1f2b;--text:#eef0f6;--muted:#8a90a5;--a1:#7b6cf0;--a2:#a395ff;--soft:#2a2750;--done:#5e647a;--shadow:none;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-button{font:inherit;color:inherit}
-.app{max-width:560px;margin:0 auto;padding:14px 16px 150px}
-.hero{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;border-radius:22px;padding:18px 18px 16px;margin-bottom:16px;box-shadow:0 8px 22px rgba(108,92,231,.3)}
-.hero h1{margin:0;font-size:22px}
-.hero .sub{opacity:.9;font-size:14px;margin:2px 0 12px}
-.bar{height:8px;background:rgba(255,255,255,.28);border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .35s}
-.view{display:none}.view.on{display:block}
-.tabs{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:14px;margin-bottom:14px;box-shadow:var(--shadow)}
-.tabs button{flex:1;border:0;background:none;color:var(--muted);padding:9px;border-radius:11px;font-size:14px;cursor:pointer}
-.tabs button.on{background:var(--soft);color:var(--a1);font-weight:600}
-.day{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 4px 8px}
-.task{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:12px 12px 12px 14px;margin-bottom:8px;box-shadow:var(--shadow)}
-.chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--a2);background:none;flex:none;cursor:pointer;padding:0;display:grid;place-items:center;color:#fff;font-size:14px}
-.task.done .chk{background:linear-gradient(135deg,var(--a1),var(--a2));border-color:transparent}
-.body{flex:1;min-width:0}
-.t{word-break:break-word}
-.task.done .t{text-decoration:line-through;color:var(--done)}
-.time{display:inline-block;font-size:12px;color:var(--a1);background:var(--soft);padding:2px 8px;border-radius:99px;margin-top:4px}
-.del{border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;padding:2px 8px}
-.empty{text-align:center;color:var(--muted);padding:40px 0}
-.cal{background:var(--card);border-radius:20px;padding:12px;box-shadow:var(--shadow)}
-.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.ch b{font-size:17px;text-transform:capitalize}
-.ch button{width:36px;height:36px;border-radius:50%;border:0;background:var(--soft);color:var(--a1);font-size:20px;cursor:pointer}
-.wd,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.wd span{font-size:12px;color:var(--muted);padding:4px 0}
-.grid i{display:block}
-.d{position:relative;aspect-ratio:1;border:0;background:none;border-radius:14px;cursor:pointer;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
-.d.today{box-shadow:inset 0 0 0 2px var(--a2);font-weight:700}
-.d.sel{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}
-.dots{display:flex;gap:2px;height:5px}
-.dots s{width:5px;height:5px;border-radius:50%;background:var(--a1)}
-.dots.dn s{background:var(--done)}
-.d.sel .dots s{background:#fff}
-.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;justify-content:center;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(60,50,120,.08)}
-.nav button{flex:1;max-width:200px;border:0;background:none;color:var(--muted);padding:8px;border-radius:14px;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-.nav button span{font-size:20px}
-.nav button.on{background:var(--soft);color:var(--a1);font-weight:600}
-.fab{position:fixed;right:20px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-size:30px;cursor:pointer;box-shadow:0 6px 18px rgba(108,92,231,.45)}
-.sheet{position:fixed;inset:0;background:rgba(10,10,25,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
-.sheet.open{display:flex}
-.form{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
-.form h2{margin:0 0 12px;font-size:18px}
-.form input,.form select,.form textarea{width:100%;background:var(--bg);color:var(--text);border:0;border-radius:14px;padding:13px;font:inherit;margin-bottom:10px}
-.row{display:flex;gap:10px}.row input{flex:1;min-width:0}
-.ok{width:100%;border:0;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;padding:14px;border-radius:14px;font-weight:600;cursor:pointer}
-.hero{position:relative}
-.theme{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:18px;cursor:pointer}
-.note{font-size:13px;color:var(--muted);margin-top:2px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.body.open .note{display:block}
-.form textarea{resize:none;min-height:72px;font-family:inherit}
+*{box-sizing:border-box}body{margin:0;color-scheme:dark;--bg:#101012;--panel:#1c1c1f;--muted:#a3a3ae;--line:#ffffff13;--ctrl:#2c2c30;--text:#f6f6f9;--blue:#77b7ff;--green:#73dbb2;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.02em}
+body.light{color-scheme:light;--bg:#f4f4f8;--panel:white;--ctrl:#ebebf0;--text:#17171b;--muted:#646470;--line:#0001;--blue:#0062be;--green:#087856}
+button,input,select,textarea{font:inherit;color:inherit;border:0;border-radius:13px;background:var(--ctrl);padding:11px 14px;min-width:0;max-width:100%}button,select{cursor:pointer}button:active{transform:scale(.97)}button:hover{filter:brightness(1.16)}button:focus-visible{outline:2px solid var(--blue)}h1,h2,p{margin:0}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.055em;line-height:1.16}h2{font-size:20px;letter-spacing:-.04em}small,label,.dim{color:var(--muted);font-size:13px}small{display:block;margin:4px 0}.cap{text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:600;margin-bottom:8px}main{max-width:1500px;margin:auto;padding:40px 4% 100px calc(220px + 4%)}aside{position:fixed;inset:0 auto 0 0;width:220px;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(26px);border-right:1px solid var(--line);padding:38px 14px;z-index:2}aside h2{padding:0 12px 32px;font-size:24px}nav{display:grid;gap:6px}nav button,.link{background:none;color:var(--muted);display:flex;align-items:center;gap:12px}nav .active,.tabs .active{background:color-mix(in srgb,var(--text) 10%,var(--panel));color:var(--text);font-weight:600}svg{width:21px;height:21px;flex:none}.flex,header,.row,.tabs{display:flex;align-items:center;gap:12px;justify-content:space-between}header,.wrap{flex-wrap:wrap}header{margin-bottom:26px}.tools{gap:6px;flex-wrap:wrap}.tools>*{font-size:14px;padding:10px;min-height:42px}.stats,.cols,.stack{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;margin-bottom:20px}.cols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}section{background:var(--panel);padding:22px;border:1px solid var(--line);border-radius:23px;min-width:0;overflow-wrap:anywhere}.value{font-size:clamp(24px,2.4vw,36px);font-weight:650;letter-spacing:-.05em;margin:8px 0;font-variant-numeric:tabular-nums}.row{padding:14px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.grow{flex:1;min-width:0;text-align:left;background:none;padding:0;overflow-wrap:anywhere}.link{padding:8px 0;color:var(--blue)}.primary{background:var(--text);color:var(--bg);font-weight:600}.full{width:100%;margin-top:14px}.check{padding:0;border:2px solid #808088;width:25px;height:25px;border-radius:50%;background:none;flex:none}.yes{background:#087df6;border-color:#087df6;color:white}.remove{background:none;color:var(--muted);font-size:22px;padding:6px}.tabs{gap:2px;background:var(--bg);padding:4px;border-radius:14px;margin:18px 0 5px}.tabs button{flex:1;background:none;font-size:13px;padding:10px 3px}.ring{display:grid;place-items:center;width:78px;height:78px;flex:none;border-radius:50%}.ring b{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--panel);font-size:18px}.track{height:8px;border-radius:8px;overflow:hidden;background:var(--ctrl);margin:18px 0}.track div{height:100%;background:var(--green)}.grid{display:grid;grid-template-columns:repeat(7,1fr);margin:14px 0;text-align:center}.grid button{background:none;padding:0;height:40px;position:relative}.grid .pick{background:#087df6;color:white}.dot:after{content:'';position:absolute;bottom:3px;left:48%;background:currentColor;border-radius:50%;width:4px;height:4px}dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:26px;width:min(440px,96%);padding:24px;max-height:92dvh}dialog::backdrop{background:#0009;backdrop-filter:blur(7px)}label{display:block;margin:13px 0}label>*{display:block;width:100%;font-size:16px;color:var(--text);margin-top:5px}form .flex label{flex:1;min-width:0;margin:0}details{margin-top:14px;color:var(--muted);font-size:14px}summary{cursor:pointer}input[type=file]{width:100%}.empty{text-align:center;color:var(--muted);padding:28px 0}.stat{position:relative}.stat svg{color:var(--blue)}.stat:nth-child(2) svg{color:var(--green)}.stat:nth-child(3) svg{color:#bc9eff}
+@media(max-width:1020px){.cols{grid-template-columns:minmax(0,1fr)}main{padding-left:196px}aside{width:178px}.stats{gap:8px}.stat{padding:14px}}
+@media(max-width:760px){main{padding:calc(18px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom))}aside{inset:auto 0 0;width:100%;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}aside h2{display:none}nav{grid-template-columns:repeat(4,1fr);gap:2px}nav button{flex-direction:column;gap:4px;padding:8px 0;font-size:11px}section{padding:17px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:last-child{grid-column:span 2}.value{font-size:24px}.stat svg{display:none}header{margin-bottom:14px}.tools{justify-content:start}.tools>*{padding:8px;font-size:13px}.cols,.stack{gap:12px}.stats{margin-bottom:12px}.row{gap:9px}}
 </style>
-</head>
-<body>
-<div class="app">
-  <div class="hero"><button class="theme" id="theme" aria-label="Тема"></button><h1>Мой планер</h1><div class="sub" id="sub"></div><div class="bar"><i id="bar"></i></div></div>
-
-  <section style="margin-bottom:16px">
-  <button class="ok" id="sync" hidden></button>
-  <p id="hint" style="font-size:14px"></p>
-  <label style="color:var(--a1);cursor:pointer">Импорт задач<input type="file" id="import" hidden accept=".json,application/json"></label>
-  <button id="retry" hidden style="background:none;color:var(--a1);border:none;float:right">Повторить отправку</button>
-  </section>
-  <div class="view on" id="v-tasks">
-    <div class="tabs" id="tabs">
-      <button data-f="today" class="on">Сегодня</button>
-      <button data-f="all">Все</button>
-      <button data-f="done">Готово</button>
-    </div>
-    <div id="list"></div>
-  </div>
-
-  <div class="view" id="v-cal">
-    <div class="cal">
-      <div class="ch"><button data-m="-1">‹</button><b id="mt"></b><button data-m="1">›</button></div>
-      <div class="wd"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
-      <div class="grid" id="grid"></div>
-    </div>
-    <div class="day" id="seld"></div>
-    <div id="cl"></div>
-  </div>
-</div>
-
-<button class="fab" id="fab" aria-label="Добавить">+</button>
-<div class="nav" id="nav">
-  <button data-v="tasks" class="on"><span>📋</span>Задачи</button>
-  <button data-v="cal"><span>🗓</span>Календарь</button>
-</div>
-
-<div class="sheet" id="sheet">
-  <div class="form">
-    <h2>Новая задача</h2>
-    <input id="title" placeholder="Что нужно сделать?" maxlength="120">
-    <textarea id="note" placeholder="Описание (необязательно)" maxlength="500"></textarea>
-    <div class="row"><input id="date" type="date"><input id="time" type="time"></div>
-    <select id="remind"><option value="0">Напомнить в момент начала</option><option value="15">Напомнить за 15 минут</option><option value="60">Напомнить за 1 час</option><option value="1440">Напомнить за 1 день</option></select>
-    <button class="ok" id="add">Добавить</button>
-  </div>
-</div>
-
+<body><aside id="side"></aside><main id="app"></main><dialog id="modal"></dialog>
 <script>
-const tg=window.Telegram?.WebApp;
-const KEY='planner.offline.v2';
-let tasks=[],pending=[],lastBatch=[],filter='today',view='tasks',cm=new Date(),sel='';
-cm.setDate(1);
-try{
- const state=JSON.parse(localStorage.getItem(KEY)||'{}');
- tasks=state.tasks||[];pending=state.pending||[];lastBatch=state.lastBatch||[];
-}catch(e){alert('Не удалось прочитать локальные данные.')}
-function persist(){
- try{localStorage.setItem(KEY,JSON.stringify({tasks,pending,lastBatch}));return true}
- catch(e){alert('Нет места для сохранения. Не закрывай планер.');return false}
+const strings=`planner|Планер|Планер|Planner|Agenda
+overview|Обзор|Огляд|Overview|Aperçu
+tasks|Задачи|Завдання|Tasks|Tâches
+work|Работа|Робота|Work|Travail
+budget|Бюджет|Бюджет|Budget|Budget
+hours|Рабочие часы|Робочі години|Hours worked|Heures travaillées
+pay|Заработок|Заробіток|Earnings|Rémunération
+left|Остаток лимита|Залишок ліміту|Budget left|Budget restant
+limit|Лимит на месяц|Ліміт на місяць|Monthly limit|Plafond mensuel
+income|Доходы|Доходи|Income|Revenus
+expense|Расходы|Витрати|Expenses|Dépenses
+balance|Баланс|Баланс|Balance|Solde
+today|Сегодня|Сьогодні|Today|Aujourd’hui
+all|Все|Усі|All|Tout
+done|Готово|Готово|Done|Terminées
+day|Прогресс дня|Прогрес дня|Daily progress|Progression du jour
+cal|Календарь|Календар|Calendar|Calendrier
+new|Новая задача|Нове завдання|New task|Nouvelle tâche
+name|Название|Назва|Title|Titre
+note|Заметки|Нотатки|Notes|Notes
+date|Дата|Дата|Date|Date
+time|Время|Час|Time|Heure
+rem|Напомнить|Нагадати|Remind me|Rappel
+start|В начале|На початку|At start|Au début
+before|За {0} мин|За {0} хв|{0} min before|{0} min avant
+save|Сохранить|Зберегти|Save|Enregistrer
+cancel|Отмена|Скасувати|Cancel|Annuler
+del|Удалить запись?|Видалити запис?|Delete entry?|Supprimer cette entrée ?
+empty|Записей пока нет|Записів ще немає|No entries yet|Aucune entrée
+shift|Добавить смену|Додати зміну|Add shift|Ajouter une session
+rate|Ставка за час|Ставка за годину|Hourly rate|Taux horaire
+min|Минуты|Хвилини|Minutes|Minutes
+h|ч|год|h|h
+m|мин|хв|min|min
+project|Проект или смена|Проєкт або зміна|Project or shift|Projet ou session
+history|История|Історія|History|Historique
+tx|Новая операция|Нова операція|New transaction|Nouvelle opération
+sum|Сумма|Сума|Amount|Montant
+category|Категория|Категорія|Category|Catégorie
+type|Тип|Тип|Type|Type
+set|Задать лимит|Задати ліміт|Set limit|Définir un plafond
+lang|Язык|Мова|Language|Langue
+currency|Валюта|Валюта|Currency|Devise
+theme|Сменить тему|Змінити тему|Toggle theme|Changer de thème
+month|Месяц|Місяць|Month|Mois
+local|Часы и бюджет хранятся на устройстве отдельно для каждой валюты. Без конвертации.|Години й бюджет зберігаються на пристрої окремо для кожної валюти. Без конвертації.|Hours and budgets are stored on this device per currency. No conversion.|Heures et budgets sont enregistrés sur cet appareil par devise, sans conversion.
+send|Отправить боту|Надіслати боту|Send to bot|Envoyer au bot
+retry|Повторить отправку|Повторити надсилання|Send again|Renvoyer
+transfer|Перенос задач|Перенесення завдань|Transfer tasks|Transfert de tâches
+import|Получите tasks.json командой /export у бота.|Отримайте tasks.json командою /export у бота.|Get tasks.json with /export in the bot chat.|Utilisez /export dans le chat pour obtenir tasks.json.
+replace|Заменить задачи из файла?|Замінити завдання з файлу?|Replace tasks from file?|Remplacer les tâches par celles du fichier ?
+error|Проверьте данные|Перевірте дані|Check your entries|Vérifiez les données
+fail|Сохранение не удалось|Не вдалося зберегти|Save failed|Échec de l’enregistrement
+bot|Откройте через кнопку после /start в Telegram.|Відкрийте кнопкою після /start у Telegram.|Use the keyboard button after /start in Telegram.|Utilisez le bouton du clavier après /start dans Telegram.
+notify|Окно закроется. Проверьте ответ в чате.|Вікно закриється. Перевірте відповідь у чаті.|The window will close. Check the chat for confirmation.|La fenêtre se fermera. Vérifiez la réponse dans le chat.
+more|Откройте снова для отправки остальных изменений.|Відкрийте знову для надсилання решти змін.|Reopen to send the remaining changes.|Rouvrez pour envoyer la suite.
+nodate|Без даты|Без дати|No date|Sans date
+backup|Скачать часы и бюджет|Завантажити години й бюджет|Download hours and budget|Exporter les heures et le budget
+restore|Восстановить часы и бюджет|Відновити години й бюджет|Restore hours and budget|Restaurer les heures et le budget
+overwrite|Заменить все часы и бюджеты?|Замінити всі години й бюджети?|Replace all hours and budgets?|Remplacer toutes les heures et tous les budgets ?`
+const dict=Object.fromEntries(strings.split('\n').map(l=>{let [k,...a]=l.split('|');return [k,a]}))
+const langs={ru:'Русский',uk:'Українська',en:'English',fr:'Français'},curr='EUR UAH USD GBP PLN CHF RUB CAD AUD CZK RON SEK NOK DKK TRY GEL KZT MDL'.split(' ')
+const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),iso=d=>[d.getFullYear(),... [d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0'))].join('-'),today=()=>iso(new Date()),tg=window.Telegram?.WebApp
+const key='planner.offline.v2',fk='planner.accounts.v3',pk='planner.prefs.v3'
+function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+let prefs=read(pk,{}),lang=Object.hasOwn(langs,prefs.lang)?prefs.lang:'ru',cur=curr.includes(prefs.cur)?prefs.cur:'EUR',light=!!prefs.light
+let {tasks,pending,lastBatch}=read(key,{tasks:[],pending:[],lastBatch:[]}),book=read(fk,{rows:[],limits:{}}),page='overview',filter='today',sel=today(),month=sel.slice(0,7)
+const t=k=>dict[k][Object.keys(langs).indexOf(lang)],money=n=>new Intl.NumberFormat(lang,{style:'currency',currency:cur}).format(n/100),duration=n=>Math.floor(n/60)+' '+t('h')+' '+n%60+' '+t('m'),fmt=(d,opt={day:'numeric',month:'short'})=>d?new Date(d+'T12:00').toLocaleDateString(lang,opt):t('nodate')
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{alert(t('fail'));return false}}
+function persist(){return put(key,{tasks,pending,lastBatch})}
+function save(id){pending=pending.filter(x=>x.id!==id);pending.push(tasks.find(x=>x.id===id)||{id,remove:true});lastBatch=lastBatch.filter(x=>x.id!==id);persist()}
+const paths={overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',tasks:'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',work:'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',budget:'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',pay:'M3 18l7-7 4 4 7-9M15 6h6v6',theme:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'}
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
+const btn=(a,s,cl='link')=>`<button type="button" class="${cl}" data-a="${a}">${s}</button>`,opts=(arr,v,fn=x=>x)=>arr.map(x=>`<option value="${x}" ${x===v?'selected':''}>${fn(x)}</option>`).join('')
+const stat=(k,v,i)=>`<section class="stat"><div class="flex dim">${t(k)}${icon(i)}</div><div class="value">${v}</div></section>`
+function calendar(){
+ let d=new Date(sel+'T12:00'),y=d.getFullYear(),m=d.getMonth()
+ let cells=Array.from({length:7},(_,i)=>'<small>'+new Date(2024,0,i+1).toLocaleDateString(lang,{weekday:'short'})+'</small>').join('')+'<i></i>'.repeat((new Date(y,m,1).getDay()+6)%7)
+ for(let j=1;j<=new Date(y,m+1,0).getDate();j++){let dt=iso(new Date(y,m,j));cells+=btn('day:'+dt,j,(dt===sel?'pick ':'')+(tasks.some(x=>x.date===dt)?'dot':''))}
+ return `<div class="flex">${btn('prev','‹','')}<b>${fmt(sel,{month:'long',year:'numeric'})}</b>${btn('next','›','')}</div><div class="grid">${cells}</div>`
 }
-function save(id){
- pending=pending.filter(x=>x.id!==id);
- pending.push(tasks.find(x=>x.id===id)||{id,remove:true});
- lastBatch=lastBatch.filter(x=>x.id!==id);
- persist();
+function taskView(){
+ let day=tasks.filter(x=>x.date===today()),n=day.filter(x=>x.done).length,pct=Math.round(100*n/(day.length||1))
+ let list=tasks.filter(x=>filter==='cal'?x.date===sel:filter==='today'?x.date===today():filter==='done'?x.done:true).sort((a,b)=>Number(a.done)-Number(b.done)||((a.date||'z')+a.time).localeCompare((b.date||'z')+b.time))
+ return `<section><div class="flex"><div><small class="cap">${t('day')}</small><h2>${fmt(today(),{weekday:'long',day:'numeric',month:'long'})}</h2><small>${t('done')} · ${n} / ${day.length}</small></div><div class="ring" style="background:conic-gradient(#439cff ${pct}%,var(--ctrl) 0)"><b>${pct}%</b></div></div>
+ <div class="tabs">${['today','all','done','cal'].map(k=>btn('filter:'+k,t(k),filter===k?'active':'')).join('')}</div>
+ ${filter==='cal'?calendar():''}
+ ${list.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s class="dim">'+esc(x.title)+'</s>':esc(x.title)}<small>${esc(x.note)}</small><small style="color:var(--blue)">${fmt(x.date)} ${esc(x.time)}</small></button>${btn('delete:'+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>'}
+ ${btn('new','＋ '+t('new'))}
+ ${pending.length?btn('send',t('send')+' · '+pending.length,'primary full')+'<small>'+t('notify')+'</small>':''}
+ <details><summary>${t('transfer')}</summary>${lastBatch.length?btn('retry',t('retry')):''}<small>${t('import')}</small><input type="file" id="import" accept=".json,application/json"></details></section>`
 }
-function syncUI(){
- $('sync').hidden=!pending.length;
- $('sync').textContent='Отправить боту · '+pending.length;
- $('retry').hidden=!lastBatch.length;
- $('hint').textContent=pending.length?'Изменения пока только на устройстве. После отправки окно закроется.':lastBatch.length?'Проверь подтверждение в чате. Если его нет, повтори отправку.':'Для переноса задач введи /export в чате и импортируй tasks.json.';
+function totals(){
+ const rows=book.rows.filter(x=>x.cur===cur&&x.date.slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date))
+ const sum=f=>rows.reduce((s,x)=>s+f(x),0)
+ return {rows,mins:sum(x=>x.minutes||0),pay:sum(x=>x.minutes?Math.round(x.minutes*x.rate/60):0),income:sum(x=>Math.max(0,x.amount||0)),spent:sum(x=>Math.max(0,-x.amount||0)),limit:book.limits[cur+month]}
 }
-function transmit(){
- if(!tg?.sendData||!tg.platform||tg.platform==='unknown')return alert('Открой планер кнопкой под полем ввода после /start в Telegram.');
- const pack={tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',changes:[]};
- for(const x of pending){
-   pack.changes.push(x);
-   if(new TextEncoder().encode(JSON.stringify(pack)).length>4096){pack.changes.pop();break}
+function render(){
+ document.documentElement.lang=lang;document.title=t('planner');document.body.className=light?'light':''
+ $('side').innerHTML='<h2>'+t('planner')+'.</h2><nav>'+['overview','tasks','work','budget'].map(k=>btn('nav:'+k,icon(k)+t(k),page===k?'active':'')).join('')+'</nav>'
+ const {rows,mins,pay,income,spent,limit}=totals(),work=page==='work',overview=page==='overview'
+ const budget=`<section><div class="flex"><h2>${t('budget')}</h2>${icon('budget')}</div><small>${t('expense')}</small><div class="value">${money(spent)}</div><small>${t('limit')} · ${limit==null?'—':money(limit)}</small><div class="track"><div style="width:${Math.min(100,spent/(limit||1)*100)}%;background:${limit!=null&&spent>limit?'#ff756a':'var(--green)'}"></div></div>${btn('limit',t('set'))}${btn('tx','＋ '+t('tx'),'primary full')}</section>`
+ const hours=`<section><div class="flex"><h2>${t('hours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift','＋ '+t('shift'),'primary full')}</section>`
+ const history='<section><h2>'+t('history')+'</h2>'+(rows.filter(x=>!!x.minutes===work).map(x=>`<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work?'· '+money(x.rate)+' / '+t('h'):''}</small></div><b style="color:${x.amount>0?'var(--green)':'inherit'}">${work?duration(x.minutes):money(x.amount)}${work?'<small>'+money(Math.round(x.minutes*x.rate/60))+'</small>':''}</b>${btn('remove:'+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>')+'</section>'
+ const stats=overview?stat('hours',duration(mins),'work')+stat('pay',money(pay),'pay')+stat('left',limit==null?'—':money(limit-spent),'budget'):page==='budget'?stat('income',money(income),'pay')+stat('expense',money(spent),'budget')+stat('balance',money(income-spent),'overview'):''
+ $('app').innerHTML=`<header><h1>${t(page)}</h1><div class="flex tools">${page==='tasks'?'':'<input id="month" aria-label="'+t('month')+'" type="month" value="'+month+'">'}<select id="lang" aria-label="${t('lang')}">${opts(Object.keys(langs),lang,x=>langs[x])}</select><select id="cur" aria-label="${t('currency')}">${opts(curr,cur)}</select><button aria-label="${t('theme')}" data-a="theme">${icon('theme')}</button></div></header>
+ ${stats?'<div class="stats">'+stats+'</div>':''}${page==='tasks'?taskView():overview?'<div class="cols">'+taskView()+'<div class="stack">'+budget+hours+'</div></div>':'<div class="cols">'+history+(work?hours:budget)+'</div>'}
+ ${page==='tasks'?'':'<details><summary>'+t('backup')+' / '+t('restore')+'</summary><small>'+t('local')+'</small>'+btn('backup',t('backup'))+'<label>'+t('restore')+'<input type="file" id="restore" accept=".json"></label></details>'}`
+}
+function form(k,id){
+ const x=tasks.find(z=>z.id===id)||{},task=k==='new',shift=k==='shift',limit=k==='limit',date=task?(x.date??(filter==='cal'?sel:today())):month===today().slice(0,7)?today():month+'-01'
+ const input=(key,type='text',v='',a='')=>`<label>${t(key)}<input name="${key}" type="${type}" value="${esc(v)}" ${a}></label>`
+ const num=(key,v='',min='0')=>input(key,'number',v,'required step="0.01" min="'+min+'" max="999999999"')
+ $('modal').innerHTML=`<form id="entry"><h2>${t(k)} ${task?'':'· '+cur}</h2>
+ ${limit?month+num('limit',book.limits[cur+month]==null?'':book.limits[cur+month]/100):
+ input(task?'name':shift?'project':'category','text',x.title,'required maxlength="120"')+input('date','date',date,task?'':'required')+
+ (task?`<label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>${input('time','time',x.time)}<label>${t('rem')}<select name="rem">${opts([0,15,60,1440],x.remind||0,n=>n?t('before').replace('{0}',n):t('start'))}</select></label>`:
+ shift?'<div class="flex">'+input('hours','number',0,'required min="0" max="24"')+input('min','number',0,'required min="0" max="59"')+'</div>'+num('rate',(book.rows.find(r=>r.minutes&&r.cur===cur)?.rate??0)/100):
+ '<label>'+t('type')+'<select name="type">'+opts(['expense','income'],'expense',t)+'</select></label>'+num('sum','','0.01'))}
+ <div class="flex">${btn('close',t('cancel'))}<button class="primary">${t('save')}</button></div></form>`
+ $('entry').onsubmit=e=>{
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),name=(f.name||f.project||f.category||'').trim(),minutes=+f.hours*60+ +f.min
+  if(!limit&&!name||shift&&(!minutes||minutes>1440))return alert(t('error'))
+  if(task){
+   const item={id:x.id||Date.now(),date:f.date,time:f.time,title:name,note:f.note,remind:+f.rem,done:x.done||false}
+   tasks=tasks.filter(y=>y.id!==item.id).concat(item);save(item.id)
+   if(filter==='cal'&&item.date)sel=item.date;else filter=item.date===today()?'today':'all'
+  }else{
+   if(limit)book.limits[cur+month]=Math.round(f.limit*100)
+   else {month=f.date.slice(0,7);book.rows.unshift({cur,name,id:Date.now(),date:f.date,...(shift?{minutes,rate:Math.round(f.rate*100)}:{amount:Math.round(f.sum*100)*(f.type==='expense'?-1:1)})})}
+   put(fk,book)
+  }
+  $('modal').close();render()
  }
- if(!pack.changes.length)return alert('Уменьши длину описания.');
- const rest=pending.length-pack.changes.length;
- if(rest&&!confirm('Отправится '+pack.changes.length+'. Открой планер ещё раз, чтобы отправить остальные '+rest+'.'))return;
- const prev=pending;
- lastBatch=pack.changes;pending=pending.slice(lastBatch.length);
+ $('modal').showModal()
+}
+function transmit(retry){
+ if(!tg?.sendData||!tg.platform||tg.platform==='unknown')return alert(t('bot'))
+ const queue=retry?[...lastBatch,...pending]:pending,pack={tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',lang,changes:[]}
+ for(const x of queue){pack.changes.push(x);if(new TextEncoder().encode(JSON.stringify(pack)).length>4096){pack.changes.pop();break}}
+ if(!pack.changes.length)return alert(t('error'))
+ if(queue.length>pack.changes.length&&!confirm(t('more')))return
+ let old=pending,prev=lastBatch;lastBatch=pack.changes;pending=queue.slice(lastBatch.length)
  try{if(!persist())throw Error();tg.sendData(JSON.stringify(pack))}
- catch(e){pending=prev;lastBatch=[];persist();alert('Отправка не удалась. Открой планер через /start.')}
- syncUI();
+ catch{pending=old;lastBatch=prev;persist();alert(t('bot'))}
+ render()
 }
-const iso=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
-const today=()=>iso(new Date());
-sel=today();
-const $=id=>document.getElementById(id);
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function dayLabel(d){
-  const t=today(),tm=iso(new Date(Date.now()+864e5));
-  if(d===t)return 'Сегодня';if(d===tm)return 'Завтра';if(!d)return 'Без даты';
-  return new Date(d+'T00:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
-}
-const byTime=(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'').localeCompare(b.time||'');
-function taskHTML(x){
-  return `<div class="task ${x.done?'done':''}"><button class="chk" data-id="${x.id}" data-a="tg">${x.done?'✓':''}</button><div class="body"><div class="t">${esc(x.title)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}${x.time?`<span class="time">🕒 ${x.time}</span>`:''}</div><button class="del" data-id="${x.id}" data-a="rm" aria-label="Удалить">×</button></div>`;
-}
-function renderTasks(){
-  const t=today();
-  const items=tasks.filter(x=>filter==='today'?x.date===t:filter==='done'?x.done:!x.done).sort(byTime);
-  if(!items.length){$('list').innerHTML='<div class="empty">Здесь пока пусто.<br>Нажмите «+», чтобы добавить задачу.</div>';return}
-  let h='',last=null;
-  for(const x of items){
-    if(filter!=='today'&&x.date!==last){h+=`<div class="day">${dayLabel(x.date)}</div>`;last=x.date}
-    h+=taskHTML(x);
-  }
-  $('list').innerHTML=h;
-}
-function renderCal(){
-  const y=cm.getFullYear(),m=cm.getMonth(),t=today();
-  $('mt').textContent=cm.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
-  const first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
-  let h='';
-  for(let i=0;i<first;i++)h+='<i></i>';
-  for(let d=1;d<=n;d++){
-    const ds=iso(new Date(y,m,d)),ts=tasks.filter(x=>x.date===ds),p=ts.some(x=>!x.done);
-    h+=`<button class="d${ds===t?' today':''}${ds===sel?' sel':''}" data-d="${ds}">${d}<span class="dots${p?'':' dn'}">${'<s></s>'.repeat(Math.min(ts.length,3))}</span></button>`;
-  }
-  $('grid').innerHTML=h;
-  $('seld').textContent=dayLabel(sel);
-  const items=tasks.filter(x=>x.date===sel).sort(byTime);
-  $('cl').innerHTML=items.length?items.map(taskHTML).join(''):'<div class="empty">Нет планов на этот день</div>';
-}
-function render(){syncUI();
-  const todays=tasks.filter(x=>x.date===today()),dn=todays.filter(x=>x.done).length;
-  $('sub').textContent=todays.length?`Сегодня выполнено ${dn} из ${todays.length}`:'На сегодня задач нет';
-  $('bar').style.width=todays.length?dn/todays.length*100+'%':'0';
-  $('v-tasks').classList.toggle('on',view==='tasks');
-  $('v-cal').classList.toggle('on',view==='cal');
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
-  view==='tasks'?renderTasks():renderCal();
+function backup(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(book)],{type:'application/json'}));a.download='planner-money-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 document.addEventListener('click',e=>{
-  const bd=e.target.closest('.body');
-  if(bd&&!e.target.closest('button')){bd.classList.toggle('open');return}
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.a){
-    const id=+b.dataset.id;
-    if(b.dataset.a==='tg'){const x=tasks.find(t=>t.id===id);x.done=!x.done}
-    else if(confirm('Удалить задачу?'))tasks=tasks.filter(t=>t.id!==id);else return;
-    save(id);render();
-  }else if(b.dataset.d){sel=b.dataset.d;render()}
-  else if(b.dataset.m){cm.setMonth(cm.getMonth()+ +b.dataset.m);sel=iso(cm);render()}
-  else if(b.dataset.v){view=b.dataset.v;render()}
-  else if(b.dataset.f){filter=b.dataset.f;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render()}
-});
-const open=()=>{$('remind').value='0';$('date').value=view==='cal'?sel:today();$('time').value='';$('title').value='';$('note').value='';$('sheet').classList.add('open');setTimeout(()=>$('title').focus(),50)};
-$('fab').onclick=open;
-$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.remove('open')});
-function add(){
-  const title=$('title').value.trim();if(!title)return $('title').focus();
-  const date=$('date').value;
-  tasks.push({id:Date.now(),title,note:$('note').value.trim(),date,time:$('time').value,remind:+$('remind').value,done:false});
-  if(view==='cal'&&date){sel=date;cm=new Date(date+'T00:00');cm.setDate(1)}
-  save(tasks.at(-1).id);$('sheet').classList.remove('open');render();
-}
-$('add').onclick=add;
-$('title').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
-
-if(tg){try{tg.ready();tg.expand();document.documentElement.dataset.theme=tg.colorScheme}catch(e){}}
-const root=document.documentElement;
-const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
-function paintTheme(){$('theme').textContent=isDark()?'☀️':'🌙'}
-try{const sv=localStorage.getItem('planner.theme');if(sv)root.dataset.theme=sv}catch(e){}
-paintTheme();
-$('theme').onclick=()=>{const n=isDark()?'light':'dark';root.dataset.theme=n;try{localStorage.setItem('planner.theme',n)}catch(e){}paintTheme()};
-$('sync').onclick=transmit;
-$('retry').onclick=()=>{pending=[...lastBatch,...pending];lastBatch=[];persist();syncUI();transmit()};
-$('import').onchange=async e=>{
- try{
-  const file=e.target.files[0];if(!file)return;
-  const data=JSON.parse(await file.text());
-  if(!Array.isArray(data)||!data.every(t=>t&&Number.isSafeInteger(t.id)&&typeof t.title==='string'&&typeof (t.note??'')==='string'&&typeof t.date==='string'&&typeof t.time==='string'&&/^(\d\d:\d\d)?$/.test(t.time)&&[0,15,60,1440].includes(t.remind)&&typeof t.done==='boolean'))throw Error();
-  if(pending.length)return alert('Сначала отправь несохранённые изменения.');
-  if(!confirm('Заменить список на устройстве данными из файла? Задач в файле — '+data.length+'.'))return;
-  tasks=data;lastBatch=[];persist();render();
- }catch(err){alert('Нужен файл tasks.json из команды /export.')}
- finally{e.target.value=''}
-};
-render();
-</script>
-</body>
-</html>
+ const b=e.target.closest('[data-a]');if(!b)return
+ const [a,v]=b.dataset.a.split(':'),id=Number(v)
+ if(a==='nav'){page=v;window.scrollTo(0,0)}
+ if(a==='theme'){light=!light;put(pk,{lang,cur,light})}
+ if(a==='filter')filter=v
+ if(a==='day')sel=v
+ if(['prev','next'].includes(a)){let d=new Date(sel+'T12:00');d.setDate(1);d.setMonth(d.getMonth()+(a==='prev'?-1:1));sel=iso(d)}
+ if(['new','shift','limit','tx','edit'].includes(a))return form(a==='edit'?'new':a,id)
+ if(a==='close')return $('modal').close()
+ if(a==='toggle'){const x=tasks.find(z=>z.id===id);x.done=!x.done;save(id)}
+ if(a==='delete'&&confirm(t('del'))){tasks=tasks.filter(z=>z.id!==id);save(id)}
+ if(a==='remove'&&confirm(t('del'))){book.rows=book.rows.filter(z=>z.id!==id);put(fk,book)}
+ if(a==='send'||a==='retry')return transmit(a==='retry')
+ if(a==='backup')return backup()
+ render()
+})
+function validDate(d){return typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&iso(new Date(d+'T12:00'))===d}
+document.addEventListener('change',async e=>{
+ const {id,value,files}=e.target
+ if(id==='lang')lang=value
+ else if(id==='cur')cur=value
+ else if(id==='month')month=/^\d{4}-\d\d$/.test(value)?value:today().slice(0,7)
+ else if((id==='import'||id==='restore')&&files?.length){
+  try{
+   const data=JSON.parse(await files[0].text())
+   if(id==='import'){
+    if(pending.length)return alert(t('send'))
+    if(!Array.isArray(data)||!data.every(x=>Number.isSafeInteger(x.id)&&x.id>0&&typeof x.title==='string'&&typeof x.note==='string'&&(x.date===''||validDate(x.date))&&typeof x.time==='string'&&/^(\d\d:\d\d)?$/.test(x.time)&&[0,15,60,1440].includes(x.remind)&&typeof x.done==='boolean'))throw Error()
+    if(confirm(t('replace'))){tasks=data;lastBatch=[];persist();filter='all'}
+   }else{
+    if(!Array.isArray(data.rows)||!data.rows.every(x=>Number.isSafeInteger(x.id)&&curr.includes(x.cur)&&validDate(x.date)&&typeof x.name==='string'&&(x.minutes?Number.isInteger(x.minutes)&&x.minutes>0&&x.minutes<=1440&&Number.isSafeInteger(x.rate)&&x.rate>=0&&x.amount===undefined:Number.isSafeInteger(x.amount)))||!data.limits||typeof data.limits!=='object'||!Object.values(data.limits).every(n=>Number.isSafeInteger(n)&&n>=0))throw Error()
+    if(confirm(t('overwrite'))&&put(fk,data))book=data
+   }
+  }catch{alert(t('error'))}finally{e.target.value=''}
+ }else return
+ put(pk,{lang,cur,light});render()
+})
+try{tg?.ready();tg?.expand()}catch{}
+render()
+</script></body></html>
