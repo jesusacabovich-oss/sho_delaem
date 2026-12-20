@@ -1,4 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Planner</title>
+<script src="./firebase-config.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;color-scheme:dark;--bg:#101012;--panel:#1c1c1f;--muted:#a3a3ae;--line:#ffffff13;--ctrl:#2c2c30;--text:#f6f6f9;--blue:#77b7ff;--green:#73dbb2;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.02em}
@@ -12,10 +13,34 @@ button,input,select,textarea{font:inherit;color:inherit;border:0;border-radius:1
 @media(max-width:760px){nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}nav button{font-size:clamp(9px,2.7vw,12px);letter-spacing:-.03em;min-width:0}nav button svg{width:20px}.agenda section{padding:14px}.agenda .grid{margin-top:8px;row-gap:1px}.agenda .grid button{height:40px}.agenda .legend{gap:6px}.agenda .legend small{font-size:12px}.agenda h2{font-size:18px}}
 body{--red:#ff7975;--green:#57da85}body.light{--red:#bf292d;--green:#087638}.outflow{background:var(--red)}.inflow{background:var(--green)}.agenda .pick{--red:#c42a30;--green:#087638}body.light .agenda .pick{--red:#ff7975;--green:#57da85}.stat.income .value,.stat.income svg{color:var(--green)}.stat.expense .value,.stat.expense svg{color:var(--red)}
 @media(max-width:540px){header .tools{width:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:6px}header .tools input[type=month]{grid-column:1/-1;width:100%}header .tools>*{width:100%}header .tools button{display:grid;place-items:center}}
+#account{margin:-6px 0 15px;overflow-wrap:anywhere}#account .link{font-size:13px;padding:7px 0}#account .flex{gap:8px}#account input{width:100%;margin-top:8px}#account small{max-width:100%}#account:has(input){padding:14px;background:var(--panel);border-radius:16px}
+.shift-preview:not(:empty){background:var(--ctrl);padding:12px 14px;border-radius:13px;margin:12px 0 16px;font-weight:600;font-variant-numeric:tabular-nums}#shiftPreset{width:100%;text-overflow:ellipsis}
 </style>
 <body><aside id="side"></aside><main id="app"></main><dialog id="modal"></dialog>
 <script>
-const strings=`monthly|Ежемесячные поступления|Щомісячні надходження|Monthly income|Revenus mensuels
+const strings=`login|Войти с Google|Увійти з Google|Sign in with Google|Connexion Google
+linkDevice|Подключить Telegram|Підключити Telegram|Link Telegram|Associer Telegram
+guide|Скопируйте код. Откройте планер в браузере, войдите через Google и вставьте код в «Подключить Telegram». Код действует 10 минут. Никому его не отправляйте.|Скопіюйте код. Відкрийте планер у браузері, увійдіть через Google та вставте код у «Підключити Telegram». Код діє 10 хвилин. Не надсилайте його іншим.|Copy the code. Open the planner in your browser, sign in with Google and paste it under Link Telegram. Valid for 10 minutes. Keep it private.|Copiez le code. Ouvrez le planning dans le navigateur, connectez-vous avec Google et collez le code dans Associer Telegram. Valable 10 minutes. Gardez-le secret.
+browser|Открыть в браузере|Відкрити в браузері|Open in browser|Ouvrir dans le navigateur
+authorize|Вставьте код только со своего устройства. Оно получит доступ ко всем записям и сможет менять их.|Вставте код лише зі свого пристрою. Він отримає доступ до всіх записів і зможе їх змінювати.|Paste the code from your own device only. It will be able to read and edit all records.|Collez le code de votre propre appareil uniquement. Il pourra lire et modifier toutes les données.
+approve|Открыть планер этого аккаунта на устройстве?|Відкрити планер цього акаунта на пристрої?|Open this account on this device?|Ouvrir ce compte sur cet appareil ?
+offline|На устройстве|На пристрої|On device|Sur cet appareil
+noSetup|Владелец ещё не подключил Firebase. Доступен локальный режим.|Власник ще не підключив Firebase. Доступний локальний режим.|Firebase is not configured. Local mode only.|Firebase non configuré. Mode local uniquement.
+online|Синхронизировано|Синхронізовано|Synced|Synchronisé
+saving|Сохранение…|Збереження…|Saving…|Enregistrement…
+issue|Нет подтверждения из облака. Проверьте сеть и доступ.|Немає підтвердження з хмари. Перевірте мережу та доступ.|Cloud not confirmed. Check connection and access.|Cloud non confirmé. Vérifiez la connexion et les droits.
+conflict|В облаке другая версия. Сохраните копию перед загрузкой.|У хмарі інша версія. Збережіть копію перед завантаженням.|Cloud version changed. Save a copy before reloading.|Version cloud modifiée. Exportez avant de recharger.
+reloadCloud|Загрузить из облака|Завантажити з хмари|Reload cloud data|Recharger le cloud
+discardDraft|Отменить несохранённые изменения на этом устройстве?|Відкинути незбережені зміни на цьому пристрої?|Discard unsynced edits on this device?|Ignorer les changements locaux non synchronisés ?
+logout|Выйти|Вийти|Sign out|Déconnexion
+devices|Устройства|Пристрої|Devices|Appareils
+unlink|Отключить устройство|Від’єднати пристрій|Disconnect device|Déconnecter l’appareil
+migrate|Добавить местные записи|Додати місцеві записи|Import local records|Importer les données locales
+migrateAsk|Это ваши записи? Добавить их в аккаунт? При совпадении сохранятся облачные записи. Локальная копия останется на устройстве.|Це ваші записи? Додати до акаунта? При збігу залишаться хмарні записи. Локальна копія збережеться.|Are these your records? Add them to your account? Cloud entries win on matching IDs. Local copies stay on this device.|Ces données sont-elles à vous ? Les ajouter au compte ? Les données cloud ont priorité. La copie locale sera conservée.
+jump|Записи за другие периоды|Записи за інші періоди|Other periods|Autres périodes
+full|Скачать все данные|Завантажити всі дані|Export everything|Tout exporter
+cloudHelp|Данные в Firebase. Для напоминаний отправляйте задачи боту из Telegram.|Дані у Firebase. Для нагадувань надсилайте завдання боту з Telegram.|Data in Firebase. For reminders send tasks to the bot from Telegram.|Données dans Firebase. Pour les rappels, envoyez les tâches au bot depuis Telegram.
+monthly|Ежемесячные поступления|Щомісячні надходження|Monthly income|Revenus mensuels
 regular|Добавить поступление|Додати надходження|Add recurring income|Ajouter un revenu mensuel
 expected|Ожидается|Очікується|Expected|En attente
 received|Получено|Отримано|Received|Reçu
@@ -81,7 +106,9 @@ rate|Ставка за час|Ставка за годину|Hourly rate|Taux ho
 min|Минуты|Хвилини|Minutes|Minutes
 h|ч|год|h|h
 m|мин|хв|min|min
-project|Проект или смена|Проєкт або зміна|Project or shift|Projet ou session
+project|Вид работы|Вид роботи|Type of work|Type de travail
+shiftPreset|Предыдущие смены|Попередні зміни|Previous shifts|Sessions précédentes
+newPreset|＋ Новый вид работы|＋ Новий вид роботи|＋ New type of work|＋ Nouveau type de travail
 history|История|Історія|History|Historique
 tx|Новая операция|Нова операція|New transaction|Nouvelle opération
 sum|Сумма|Сума|Amount|Montant
@@ -113,9 +140,9 @@ const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=
 const key='planner.offline.v2',fk='planner.accounts.v3',pk='planner.prefs.v3'
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 let prefs=read(pk,{}),lang=Object.hasOwn(langs,prefs.lang)?prefs.lang:'ru',cur=curr.includes(prefs.cur)?prefs.cur:'EUR',light=!!prefs.light
-let {tasks,pending,lastBatch}=read(key,{tasks:[],pending:[],lastBatch:[]}),book=read(fk,{rows:[],limits:{}}),page='overview',filter='today',sel=today(),month=sel.slice(0,7)
+let {tasks,pending,lastBatch}=read(key,{tasks:[],pending:[],lastBatch:[]}),book=read(fk,{rows:[],limits:{}}),page='overview',filter='today',sel=today(),month=/^\d{4}-\d{2}$/.test(prefs.month)?prefs.month:sel.slice(0,7)
 const t=k=>dict[k][Object.keys(langs).indexOf(lang)],money=n=>new Intl.NumberFormat(lang,{style:'currency',currency:cur}).format(n/100),duration=n=>Math.floor(n/60)+' '+t('h')+' '+n%60+' '+t('m'),fmt=(d,opt={day:'numeric',month:'short'})=>d?new Date(d+'T12:00').toLocaleDateString(lang,opt):t('nodate')
-function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{alert(t('fail'));return false}}
+function put(k,v){if(active){changeCloud();return true}try{localStorage.setItem(k,JSON.stringify(v));return true}catch{alert(t('fail'));return false}}
 function persist(){return put(key,{tasks,pending,lastBatch})}
 function save(id){pending=pending.filter(x=>x.id!==id);pending.push(tasks.find(x=>x.id===id)||{id,remove:true});lastBatch=lastBatch.filter(x=>x.id!==id);persist()}
 const paths={cal:'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h1 M12 14h1 M16 14h1 M8 17h1 M12 17h1',overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',tasks:'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',work:'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',budget:'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',pay:'M3 18l7-7 4 4 7-9M15 6h6v6',theme:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'}
@@ -234,21 +261,34 @@ function render(){
  const {rows,mins,pay,potential,income,spent,limit}=totals(),work=page==='work',overview=page==='overview'
  const budget=`<section><div class="flex wrap"><div><h2>${t('limit')}</h2><small>${limit==null?'—':money(limit)}</small></div>${btn('limit',t('set'))}</div><div class="track"><div style="width:${Math.min(100,spent/(limit||1)*100)}%;background:${limit!=null&&spent>limit?'#ff756a':'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential?btn('credit','＋ '+t('credit'),''):''}</div>${btn('tx','＋ '+t('tx'),'primary full')}</section>`
  const hours=`<section><div class="flex"><h2>${t('hours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift','＋ '+t('shift'),'primary full')}</section>`
- const history='<section><h2>'+t('history')+'</h2>'+(rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>`<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work?'· '+money(x.rate)+' / '+t('h')+(x.from?' · '+esc(x.from)+'–'+esc(x.to)+(x.from>x.to?' (+1)':''):''):''} ${x.credited?' · '+t('credited'):''}</small></div><b style="color:${work?'inherit':x.credited||x.amount>0?'var(--green)':'var(--red)'}">${work?duration(x.minutes):money(x.credited?wage(x):x.amount)}${work?'<small>'+money(Math.round(x.minutes*x.rate/60))+'</small>':''}</b>${btn((!work&&x.credited?'undo:':'remove:')+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>')+'</section>'
+ const history='<section><h2>'+t('history')+'</h2>'+(rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>`<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work?'· '+money(x.rate)+' / '+t('h')+(x.from?' · '+esc(x.from)+'–'+esc(x.to)+(x.from>x.to?' (+1)':''):''):''} ${x.credited?' · '+t('credited'):''}</small></div><b style="color:${work?'inherit':x.credited||x.amount>0?'var(--green)':'var(--red)'}">${work?duration(x.minutes):money(x.credited?wage(x):x.amount)}${work?'<small>'+money(Math.round(x.minutes*x.rate/60))+'</small>':''}</b>${btn((!work&&x.credited?'undo:':'remove:')+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>')+jumpView(work)+'</section>'
  const stats=page==='budget'?stat('income',money(income),'pay')+stat('expense',money(spent),'budget')+stat('balance',money(income-spent),'overview'):''
  $('app').innerHTML=`<header><h1>${t(page)}</h1>${page==='cal'?'<select id="cur" aria-label="'+t('currency')+'">'+opts(curr,cur)+'</select>':tools()}</header>
+ <div id="account"></div>
  ${stats?'<div class="stats">'+stats+'</div>':''}${page==='cal'?calendar():page==='tasks'?taskView():overview?summaryView({mins,potential,income,spent}):'<div class="cols">'+history+(work?hours:'<div class="stack">'+budget+incomeView()+planView()+'</div>')+'</div>'}
- ${page==='tasks'||page==='cal'||overview?'':'<details><summary>'+t('backup')+' / '+t('restore')+'</summary><small>'+t('local')+'</small>'+btn('backup',t('backup'))+'<label>'+t('restore')+'<input type="file" id="restore" accept=".json"></label></details>'}`
+ ${page==='tasks'||page==='cal'||overview?'':'<details><summary>'+t('backup')+' / '+t('restore')+'</summary><small>'+t(active?'cloudHelp':'local')+'</small>'+btn('backup',t('backup'))+btn('cloud-full',t('full'))+'<label>'+t('restore')+'<input type="file" id="restore" accept=".json"></label></details>'}`
+ drawStatus()
+}
+function shiftPresets(rows,currency){
+ const seen=new Set();return rows.filter(r=>r.cur===currency&&r.minutes>0&&typeof r.name==='string'&&r.name.trim()).slice().sort((a,b)=>b.id-a.id).filter(r=>{const key=r.name.trim().toLowerCase();if(seen.has(key))return false;seen.add(key);return true})
+}
+function fillShift(f,r){
+ f.project.value=r.name;f.rate.value=r.rate/100
+ const timed=!!(r.from&&r.to);f.mode.value=timed?'interval':'manual'
+ f.from.value=timed?r.from:'';f.to.value=timed?r.to:''
+ f.hours.value=Math.floor(r.minutes/60);f.min.value=r.minutes%60
 }
 function form(k,id){
  const x=tasks.find(z=>z.id===id)||{},task=k==='new',plan=k==='bill'||k==='regular',shift=k==='shift',limit=k==='limit',date=task?(x.date??(page==='cal'?sel:today())):page==='cal'?sel:month===today().slice(0,7)?today():month+'-01'
  const input=(key,type='text',v='',a='')=>`<label>${t(k==='regular'&&key==='date'?'first':key)}<input name="${key}" type="${type}" value="${esc(v)}" ${a}></label>`
+ const presets=shift?shiftPresets(book.rows,cur):[]
+ const presetPicker=presets.length?'<label>'+t('shiftPreset')+'<select id="shiftPreset"><option value="">'+t('newPreset')+'</option>'+presets.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+' · '+esc(r.from&&r.to?r.from+'–'+r.to:duration(r.minutes))+' · '+esc(money(r.rate))+'/'+t('h')+'</option>').join('')+'</select></label>':''
  const num=(key,v='',min='0')=>input(key,'number',v,'required step="0.01" min="'+min+'" max="999999999"')
  $('modal').innerHTML=`<form id="entry"><h2>${t(k)} ${task?'':'· '+cur}</h2>
  ${limit?month+num('limit',book.limits[cur+month]==null?'':book.limits[cur+month]/100):
- input(task?'name':shift?'project':'category','text',x.title,'required maxlength="120"')+input('date','date',date,task&&page!=='cal'?'':'required')+
+ (shift?input('date','date',date,'required')+presetPicker+input('project','text','','required maxlength="120"'):input(task?'name':'category','text',x.title,'required maxlength="120"')+input('date','date',date,task&&page!=='cal'?'':'required'))+
  (task?`<label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>${input('time','time',x.time)}<label>${t('rem')}<select name="rem">${opts([0,15,60,1440],x.remind||0,n=>n?t('before').replace('{0}',n):t('start'))}</select></label>`:
- shift?'<label>'+t('type')+'<select id="mode" name="mode">'+opts(['interval','manual'],'interval',t)+'</select></label><div id="clock"><div class="flex">'+input('from','time','','required')+input('to','time','','required')+'</div><small id="result"></small></div><div id="manual" hidden><div class="flex">'+input('hours','number',0,'required min="0" max="24"')+input('min','number',0,'required min="0" max="59"')+'</div></div>'+num('rate',(book.rows.find(r=>r.minutes&&r.cur===cur)?.rate??0)/100):
+ shift?'<label>'+t('type')+'<select id="mode" name="mode">'+opts(['interval','manual'],'interval',t)+'</select></label><div id="clock"><div class="flex">'+input('from','time','','required')+input('to','time','','required')+'</div></div><div id="manual" hidden><div class="flex">'+input('hours','number',0,'required min="0" max="24"')+input('min','number',0,'required min="0" max="59"')+'</div></div>'+num('rate','')+'<div class="shift-preview" id="result" aria-live="polite"></div>':
  k==='regular'?num('sum','','0.01')+'<small>'+t('repeat')+'</small>':
  plan?num('sum','','0.01')+'<label class="flex">'+t('repeat')+'<input style="width:22px;height:22px" name="repeat" type="checkbox" ></label>':
  '<label>'+t('type')+'<select name="type">'+opts(['expense','income'],'expense',t)+'</select></label>'+num('sum','','0.01'))}
@@ -260,9 +300,12 @@ function form(k,id){
    for(const n of ['from','to'])f[n].disabled=!clock
    for(const n of ['hours','min'])f[n].disabled=clock
    const a=f.from.value,b=f.to.value
-   $('result').textContent=a&&b?duration(elapsed(a,b))+(b<a?' · '+t('night'):''):''
+   const minutes=clock?elapsed(a,b):Number(f.hours.value)*60+Number(f.min.value)
+   $('result').textContent=minutes>0&&minutes<=1440?duration(minutes)+(clock&&b<a?' · '+t('night'):'')+(f.rate.value!==''&&Number(f.rate.value)>=0?' · '+money(Math.round(minutes*Math.round(Number(f.rate.value)*100)/60)):''):''
   }
-  $('entry').oninput=refresh;refresh()
+  $('entry').oninput=refresh
+  if(presets.length)$('shiftPreset').onchange=()=>{const f=$('entry').elements,v=$('shiftPreset').value;if(v!=='')fillShift(f,presets[Number(v)]);else{f.project.value='';f.rate.value='';f.mode.value='interval';f.from.value='';f.to.value='';f.hours.value=0;f.min.value=0}refresh()}
+  refresh()
  }
  $('entry').onsubmit=e=>{
   e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),name=(f.name||f.project||f.category||'').trim(),minutes=f.mode==='interval'?elapsed(f.from,f.to):+f.hours*60+ +f.min
@@ -275,32 +318,42 @@ function form(k,id){
    if(limit)book.limits[cur+month]=Math.round(f.limit*100)
    else if(plan){if(page==='cal')sel=f.date;month=f.date.slice(0,7);(book.plans??=[]).push({id:nextId(),cur,date:f.date,name,amount:Math.round(f.sum*100),kind:k,repeat:k==='regular'||!!f.repeat})}
    else {month=f.date.slice(0,7);book.rows.unshift({cur,name,id:nextId(),date:f.date,...(shift?{minutes,from:f.from,to:f.to,rate:Math.round(f.rate*100)}:{amount:Math.round(f.sum*100)*(f.type==='expense'?-1:1)})})}
-   put(fk,book)
+   put(fk,book);if(!active)put(pk,{lang,cur,light,month})
   }
   $('modal').close();render()
  }
  $('modal').showModal()
 }
-function transmit(retry){
+async function transmit(retry){
+ if(active&&dirty)return alert(t(state))
  if(!tg?.sendData||!tg.platform||tg.platform==='unknown')return alert(t('bot'))
  const queue=retry?[...lastBatch,...pending]:pending,pack={tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',lang,changes:[]}
  for(const x of queue){pack.changes.push(x);if(new TextEncoder().encode(JSON.stringify(pack)).length>4096){pack.changes.pop();break}}
  if(!pack.changes.length)return alert(t('error'))
  if(queue.length>pack.changes.length&&!confirm(t('more')))return
  let old=pending,prev=lastBatch;lastBatch=pack.changes;pending=queue.slice(lastBatch.length)
- try{if(!persist())throw Error();tg.sendData(JSON.stringify(pack))}
+ try{if(!persist())throw Error()
+ if(active){
+  const token=ticket
+  while(busy&&token===ticket)await new Promise(r=>setTimeout(r,50))
+  if(token!==ticket)return
+  if(dirty)throw Error()
+ }
+ tg.sendData(JSON.stringify(pack))}
  catch{pending=old;lastBatch=prev;persist();alert(t('bot'))}
  render()
 }
-function backup(){
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(book)],{type:'application/json'}));a.download='planner-money-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+function backup(full=false){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(full?snapshot():book).replace(/[\u0080-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))],{type:'application/json'}));a.download=(full?'planner-full-':'planner-money-')+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return
  const [a,v]=b.dataset.a.split(':'),id=Number(v)
 
+ if(a.startsWith('cloud-'))return accountAction(a.slice(6))
+ if(a==='jump'){month=v.slice(0,7);cur=v.slice(8);sel=month+'-01';put(pk,{lang,cur,light,month})}
  if(a==='nav'){if(v==='overview')filter='today';if(v==='cal'&&sel.slice(0,7)!==month)sel=month===today().slice(0,7)?today():month+'-01';page=v;window.scrollTo(0,0)}
- if(a==='theme'){if($('modal').open)$('modal').close();light=!light;put(pk,{lang,cur,light})}
+ if(a==='theme'){if($('modal').open)$('modal').close();light=!light;put(pk,{lang,cur,light,month})}
  if(a==='filter'){filter=v;folded=false}
  if(a==='today'){sel=today();month=sel.slice(0,7)}
  if(a==='day'){sel=v;month=sel.slice(0,7);folded=false}
@@ -323,7 +376,19 @@ document.addEventListener('change',async e=>{
  else if(id==='month')month=/^\d{4}-\d\d$/.test(value)?value:today().slice(0,7)
  else if((id==='import'||id==='restore')&&files?.length){
   try{
-   const data=JSON.parse(await files[0].text())
+   const token=ticket
+   const raw=JSON.parse((await files[0].text()).replace(/^\uFEFF/,''))
+   if(token!==ticket)return
+   if(id==='restore'&&raw.book&&Array.isArray(raw.tasks)){
+    if(confirm(t('overwrite')+' · '+t('tasks')+' + '+t('budget')+' + '+t('work'))){
+     loadView(raw)
+     if(active)changeCloud()
+     else{persist();put(fk,book);put(pk,{lang,cur,light,month})}
+     render()
+    }
+    return
+   }
+   const data=raw
    if(id==='import'){
     if(pending.length)return alert(t('send'))
     if(!Array.isArray(data)||!data.every(x=>Number.isSafeInteger(x.id)&&x.id>0&&typeof x.title==='string'&&typeof x.note==='string'&&(x.date===''||validDate(x.date))&&typeof x.time==='string'&&/^(\d\d:\d\d)?$/.test(x.time)&&[0,15,60,1440].includes(x.remind)&&typeof x.done==='boolean'))throw Error()
@@ -331,12 +396,208 @@ document.addEventListener('change',async e=>{
    }else{
     if(data.plans!==undefined&&(!Array.isArray(data.plans)||!data.plans.every(x=>Number.isSafeInteger(x.id)&&legacy.includes(x.cur)&&validDate(x.date)&&typeof x.name==='string'&&['bill','sub','regular'].includes(x.kind)&&Number.isSafeInteger(x.amount)&&x.amount>0&&typeof x.repeat==='boolean')))throw Error()
     if(!Array.isArray(data.rows)||!data.rows.every(x=>Number.isSafeInteger(x.id)&&legacy.includes(x.cur)&&validDate(x.date)&&typeof x.name==='string'&&(x.minutes?Number.isInteger(x.minutes)&&x.minutes>0&&x.minutes<=1440&&Number.isSafeInteger(x.rate)&&x.rate>=0&&x.amount===undefined:Number.isSafeInteger(x.amount)))||!data.limits||typeof data.limits!=='object'||!Object.values(data.limits).every(n=>Number.isSafeInteger(n)&&n>=0))throw Error()
-    if(confirm(t('overwrite'))&&put(fk,data))book=data
+    if(confirm(t('overwrite'))){
+     book=data
+     const row=data.rows.find(x=>curr.includes(x.cur)&&x.minutes)||data.rows.find(x=>curr.includes(x.cur))
+     if(row){cur=row.cur;month=row.date.slice(0,7);sel=row.date}
+     put(fk,book)
+    }
    }
   }catch{alert(t('error'))}finally{e.target.value=''}
  }else return
- put(pk,{lang,cur,light});render()
+ put(pk,{lang,cur,light,month});render()
 })
 try{tg?.ready();tg?.expand()}catch{}
-render()
+const inTG=!!(tg?.platform && tg.platform!=='unknown'),config=window.firebaseConfig
+const enabled=!!(config?.apiKey&&config.authDomain&&config.projectId&&config.appId)
+let F,A,auth,db,user,owner='',email='',ref,rev=0,dirty=false,busy=false,state='offline',ready=false,stopWatch,stopDevice,pairCode='',ticket=0,sequence=0,delayed=null,active=false
+const draftKey=()=> 'planner.draft.'+owner
+function snapshot(){return {tasks,pending,lastBatch,book,lang,cur,light,month}}
+function loadView(x){
+ if(!Array.isArray(x.tasks)||!Array.isArray(x.book?.rows)||!x.book.limits||!Object.hasOwn(langs,x.lang)||!curr.includes(x.cur))throw Error('format')
+ if(![...x.tasks,...(x.pending||[]),...(x.lastBatch||[]),...x.book.rows,...(x.book.plans||[])].every(v=>Number.isSafeInteger(v.id)))throw Error('id')
+ if(x.tasks.some(v=>typeof v.title!=='string'||(v.date&&!validDate(v.date))||(v.time&&!/^\d\d:\d\d$/.test(v.time)))||[...x.book.rows,...(x.book.plans||[])].some(v=>!validDate(v.date)||!legacy.includes(v.cur)))throw Error('item')
+ ;({tasks,pending=[],lastBatch=[],book,lang,cur,light}=x)
+ if(/^\d{4}-\d{2}$/.test(x.month))month=x.month
+ if(!sel.startsWith(month))sel=month+'-01'
+}
+function guest(){
+ const p=read(pk,{})
+ return {...read(key,{tasks:[],pending:[],lastBatch:[]}),book:read(fk,{rows:[],limits:{}}),lang:Object.hasOwn(langs,p.lang)?p.lang:'ru',cur:curr.includes(p.cur)?p.cur:'EUR',light:!!p.light,month:p.month||today().slice(0,7)}
+}
+function countData(x){return x.tasks.length+x.book.rows.length+(x.book.plans?.length||0)+Object.keys(x.book.limits).length+(x.pending?.length||0)}
+function drawStatus(){
+ const el=$('account');if(!el)return
+ const action=(a,k)=>btn('cloud-'+a,t(k))
+ el.innerHTML='<div class="flex wrap"><small role="status">'+esc(email)+(email?' · ':'')+t(state)+'</small>'+
+ (user?action('out','logout'):enabled?(ready?action('in',inTG?'linkDevice':'login'):'…'):action('setup','login'))+'</div>'+
+ (pairCode?'<small>'+t('guide')+'</small><input readonly onclick="this.select()" value="'+esc(pairCode)+'">'+action('browser','browser'):'')+
+ (active?'<div class="flex wrap">'+(countData(guest())?action('import','migrate'):'')+(!user.isAnonymous?action('pair','linkDevice')+action('devices','devices'):'')+'</div>':'')+
+ (state==='issue'||state==='conflict'?'<div class="flex wrap">'+(state==='issue'?action('retry','retry'):'')+(active?action('reload','reloadCloud'):'')+action('full','full')+'</div>':'')
+}
+function syncState(s){state=s;drawStatus()}
+function report(e){console.warn('Planner',e?.code||'sync');syncState(e?.message==='conflict'?'conflict':'issue')}
+function changeCloud(){
+ if(!active)return
+ dirty=true;sequence++
+ try{sessionStorage.setItem(draftKey(),JSON.stringify({rev,data:snapshot()}))}catch{alert(t('fail'))}
+ if(state!=='conflict')flush()
+}
+async function flush(){
+ if(!active||!dirty||busy||state==='conflict')return
+ busy=true;syncState('saving')
+ const token=ticket,n=sequence,base=rev,r=ref,payload=JSON.stringify(snapshot())
+ try{
+  if(new TextEncoder().encode(payload).length>950000)throw Error('size')
+  await F.runTransaction(db,async tx=>{
+   const s=await tx.get(r)
+   if((s.data()?.rev||0)!==base)throw Error('conflict')
+   tx.set(r,{rev:base+1,payload})
+  })
+  if(token!==ticket)return
+  rev=base+1;dirty=n!==sequence
+  if(!dirty)sessionStorage.removeItem(draftKey())
+  else sessionStorage.setItem(draftKey(),JSON.stringify({rev,data:snapshot()}))
+  syncState(dirty?'saving':'online')
+ }catch(e){if(token===ticket)report(e)}
+ finally{
+  if(token===ticket){busy=false;if(delayed&&!$('modal').open){const d=delayed;delayed=null;accept(d)}
+   if(dirty&&state==='saving')flush()}
+ }
+}
+function accept(d){
+ if(!d||d.rev<=rev)return
+ if(busy||$('modal').open){delayed=d;return}
+ if(dirty)return syncState('conflict')
+ try{loadView(JSON.parse(d.payload));rev=d.rev;state='online';render()}catch(e){report(e)}
+}
+function suspend(){
+ ticket++;stopWatch?.();stopDevice?.();stopWatch=stopDevice=null
+ owner=email=pairCode='';active=busy=dirty=false;delayed=null;rev=0
+ $('modal').close();loadView(guest());page='overview';state='offline';render()
+}
+async function connectCloud(id,address){
+ const token=++ticket
+ syncState('saving')
+ const r=F.doc(db,'planners',id),s=await F.getDocFromServer(r)
+ if(token!==ticket)return
+ $('modal').close()
+ const d=s.data(),draft=JSON.parse(sessionStorage.getItem('planner.draft.'+id)||'null')
+ const local=guest()
+ const empty={tasks:[],pending:[],lastBatch:[],book:{rows:[],limits:{}},lang,cur,light,month}
+ const take=!draft&&!d&&countData(local)&&confirm(address+'\n'+t('migrateAsk'))
+ loadView(draft?.data||(d?JSON.parse(d.payload):take?local:empty))
+ owner=id;email=address;ref=r;rev=draft?.rev??d?.rev??0;active=true;dirty=!!draft
+ state=dirty&&rev!==(d?.rev||0)?'conflict':'online'
+ stopWatch?.()
+ stopWatch=F.onSnapshot(r,{includeMetadataChanges:true},snap=>{
+  if(token!==ticket||snap.metadata.hasPendingWrites)return
+  if(snap.metadata.fromCache){if(state==='online')syncState('issue');return}
+  accept(snap.data())
+  if(!dirty&&state==='issue'&&snap.data()?.rev===rev)syncState('online')
+ },e=>{if(token===ticket){suspend();report(e)}})
+ render()
+ if(!d&&!dirty)changeCloud()
+ else if(dirty)flush()
+}
+async function attach(u){
+ if(!u.isAnonymous)return connectCloud(u.uid,u.email)
+ const r=F.doc(db,'devices',u.uid)
+ let s=await F.getDocFromServer(r)
+ if(user!==u)return
+ if(!s.exists()){
+  if(!creating)return logout()
+  await F.setDoc(r,{started:F.serverTimestamp()})
+ }
+ pairCode=s.data()?.owner?'':u.uid;syncState('offline')
+ stopDevice?.()
+ stopDevice=F.onSnapshot(r,async snap=>{
+  if(user!==u||snap.metadata.fromCache)return
+  const d=snap.data()
+  if(!d)return A.signOut(auth)
+  if(!d.owner||owner)return
+  pairCode=''
+  const accepted='planner.link.'+u.uid
+  if(read(accepted,'')!==d.owner){
+   if(!confirm(d.email+'\n'+t('approve')))return logout()
+   try{localStorage.setItem(accepted,JSON.stringify(d.owner))}catch{}
+  }
+  try{await connectCloud(d.owner,d.email)}catch(e){report(e)}
+ },report)
+}
+let creating=false
+async function logout(){
+ if(user?.isAnonymous){stopDevice?.();await F.deleteDoc(F.doc(db,'devices',user.uid)).catch(()=>{})}
+ await A.signOut(auth)
+}
+async function initCloud(){
+ if(!enabled)return
+ try{
+  const path='https://www.gstatic.com/firebasejs/13.5.1/firebase-'
+  const [app,a,f]=await Promise.all(['app','auth','firestore'].map(k=>import(path+k+'.js')))
+  A=a;F=f
+  const instance=app.initializeApp(config,inTG?'mini-'+(tg.initDataUnsafe?.user?.id||'shared'):'browser')
+  auth=A.getAuth(instance);db=F.getFirestore(instance)
+  if(inTG&&!tg.initDataUnsafe?.user?.id)await A.setPersistence(auth,A.browserSessionPersistence)
+  A.onAuthStateChanged(auth,async u=>{
+   if(user!==undefined||u)suspend()
+   user=u;ready=true;drawStatus()
+   if(u)try{await attach(u)}catch(e){report(e)}finally{creating=false}
+  })
+ }catch(e){report(e)}
+}
+async function accountAction(a){
+ try{
+ if(a==='setup')return alert(t('noSetup'))
+ if(a==='in'){
+  if(inTG){creating=true;await A.signInAnonymously(auth)}
+  else await A.signInWithPopup(auth,new A.GoogleAuthProvider())
+ }
+ if(a==='browser')tg.openLink(location.origin+location.pathname)
+ if(a==='out'){
+  if((dirty||busy)&&!confirm(t('discardDraft')))return
+  if(owner)sessionStorage.removeItem(draftKey())
+  await logout()
+ }
+ if(a==='pair'){
+  const code=prompt(t('authorize'))?.trim();if(!code)return
+  if(!/^[a-zA-Z0-9_-]{20,128}$/.test(code))return alert(t('error'))
+  await F.updateDoc(F.doc(db,'devices',code),{owner,email});alert('✓ '+t('linkDevice'))
+ }
+ if(a==='devices'){
+  const list=await F.getDocs(F.query(F.collection(db,'devices'),F.where('owner','==',owner)))
+  if(list.empty)return alert(t('empty'))
+  for(const s of list.docs)if(confirm(t('unlink')+'? …'+s.id.slice(-6)+' · '+s.data().started.toDate().toLocaleString(lang)))await F.deleteDoc(s.ref)
+ }
+ if(a==='import'&&active&&confirm(email+'\n'+t('migrateAsk'))){
+  const g=guest(),merge=(x=[],y=[])=>Array.from(new Map([...x,...y].map(v=>[v.id,v])).values())
+  const existing=new Set([...tasks,...pending].map(x=>x.id))
+  tasks=merge(g.tasks,tasks);pending=merge((g.pending||[]).filter(x=>!existing.has(x.id)),pending)
+  book={rows:merge(g.book.rows,book.rows),plans:merge(g.book.plans,book.plans),limits:{...g.book.limits,...book.limits}}
+  changeCloud();render()
+ }
+ if(a==='full')backup(true)
+ if(a==='retry'){
+  if(active&&!dirty)stopWatch?.()
+  if(!auth)return location.reload()
+  if(dirty)return flush()
+  if(active)await connectCloud(owner,email);else if(user)await attach(user);else syncState('offline')
+ }
+ if(a==='reload'&&!busy&&confirm(t('discardDraft'))){
+  const data=await F.getDocFromServer(ref)
+  if(!data.exists())return alert(t('empty'))
+  loadView(JSON.parse(data.data().payload));rev=data.data().rev;dirty=false;delayed=null
+  sessionStorage.removeItem(draftKey());state='online';render()
+ }
+ }catch(e){if(['pair','devices','in'].includes(a))alert(t('error')+' '+(e.code||''));else report(e)}
+}
+$('modal').addEventListener('close',()=>{if(delayed&&!busy){const d=delayed;delayed=null;accept(d)}})
+window.addEventListener('online',()=>{if(dirty)flush()})
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+function jumpView(work){
+ const periods=[...new Set(book.rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>x.date.slice(0,7)+' '+x.cur))].filter(x=>x!==month+' '+cur&&curr.includes(x.slice(8))).sort().reverse()
+ return periods.length?'<details><summary>'+t('jump')+' · '+periods.length+'</summary><div class="flex wrap">'+periods.map(x=>btn('jump:'+esc(x),esc(x))) .join('')+'</div></details>':''
+}
+
+render();initCloud()
 </script></body></html>
