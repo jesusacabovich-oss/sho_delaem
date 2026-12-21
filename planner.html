@@ -44,7 +44,7 @@ migrate|Добавить местные записи|Додати місцеві
 migrateAsk|Это ваши записи? Добавить их в аккаунт? При совпадении сохранятся облачные записи. Локальная копия останется на устройстве.|Це ваші записи? Додати до акаунта? При збігу залишаться хмарні записи. Локальна копія збережеться.|Are these your records? Add them to your account? Cloud entries win on matching IDs. Local copies stay on this device.|Ces données sont-elles à vous ? Les ajouter au compte ? Les données cloud ont priorité. La copie locale sera conservée.
 jump|Записи за другие периоды|Записи за інші періоди|Other periods|Autres périodes
 full|Скачать все данные|Завантажити всі дані|Export everything|Tout exporter
-cloudHelp|Данные в Firebase. Для напоминаний отправляйте задачи боту из Telegram.|Дані у Firebase. Для нагадувань надсилайте завдання боту з Telegram.|Data in Firebase. For reminders send tasks to the bot from Telegram.|Données dans Firebase. Pour les rappels, envoyez les tâches au bot depuis Telegram.
+cloudHelp|Данные в Firebase. Напоминания синхронизируются в Telegram-планере.|Дані у Firebase. Нагадування синхронізуються в Telegram-планері.|Data in Firebase. Reminders sync in the Telegram planner.|Données dans Firebase. Rappels synchronisés dans le planning Telegram.
 monthly|Ежемесячные поступления|Щомісячні надходження|Monthly income|Revenus mensuels
 regular|Добавить поступление|Додати надходження|Add recurring income|Ajouter un revenu mensuel
 expected|Ожидается|Очікується|Expected|En attente
@@ -75,6 +75,11 @@ from|С|З|From|Début
 to|До|До|To|Fin
 interval|По времени|За часом|Start and end|Horaires
 manual|Вручную|Вручну|Manual|Durée
+removeBoth|Удалить обе части ночной смены и связанные доходы?|Видалити обидві частини нічної зміни та пов’язані доходи?|Delete both parts of the overnight shift and related earnings?|Supprimer les deux parties de la session et les revenus associés ?
+allBalance|Общий баланс за месяц|Загальний баланс за місяць|Combined monthly balance|Solde mensuel global
+ratesWait|Загружаем курсы…|Завантажуємо курси…|Loading rates…|Chargement des taux…
+ratesMissing|Нет курса для пересчёта|Немає курсу для перерахунку|Exchange rate unavailable|Taux indisponible
+ratesLast|Последние курсы|Останні курси|Latest rates|Derniers taux
 night|Следующий день|Наступний день|Next day|Jour suivant
 removePaid|Удалить смену и связанный доход?|Видалити зміну й відповідний дохід?|Delete shift and related income?|Supprimer la session et son revenu ?
 planner|Планер|Планер|Planner|Agenda
@@ -124,7 +129,7 @@ lang|Язык|Мова|Language|Langue
 currency|Валюта|Валюта|Currency|Devise
 theme|Сменить тему|Змінити тему|Toggle theme|Changer de thème
 month|Месяц|Місяць|Month|Mois
-local|Часы и бюджет хранятся на устройстве отдельно для каждой валюты. Без конвертации.|Години й бюджет зберігаються на пристрої окремо для кожної валюти. Без конвертації.|Hours and budgets are stored on this device per currency. No conversion.|Heures et budgets sont enregistrés sur cet appareil par devise, sans conversion.
+local|Часы и бюджет хранятся на устройстве.|Години й бюджет зберігаються на пристрої.|Hours and budgets are stored on this device.|Heures et budgets enregistrés sur cet appareil.
 send|Отправить боту|Надіслати боту|Send to bot|Envoyer au bot
 retry|Повторить отправку|Повторити надсилання|Send again|Renvoyer
 transfer|Перенос задач|Перенесення завдань|Transfer tasks|Transfert de tâches
@@ -133,7 +138,13 @@ replace|Заменить задачи из файла?|Замінити завд
 error|Проверьте данные|Перевірте дані|Check your entries|Vérifiez les données
 fail|Сохранение не удалось|Не вдалося зберегти|Save failed|Échec de l’enregistrement
 bot|Откройте через кнопку после /start в Telegram.|Відкрийте кнопкою після /start у Telegram.|Use the keyboard button after /start in Telegram.|Utilisez le bouton du clavier après /start dans Telegram.
-notify|Окно закроется без ответа бота.|Вікно закриється без відповіді бота.|The window closes without a bot reply.|La fenêtre se ferme sans réponse du bot.
+botWait|Изменения ещё не переданы боту|Зміни ще не передано боту|Bot update pending|Mise à jour du bot en attente
+botBusy|Обновляем напоминания…|Оновлюємо нагадування…|Updating reminders…|Mise à jour des rappels…
+botOK|Бот сохранил изменения|Бот зберіг зміни|Bot saved the changes|Modifications enregistrées par le bot
+botFail|Бот не подтвердил изменения. Повторим автоматически.|Бот не підтвердив зміни. Повторимо автоматично.|No confirmation from the bot. Retrying automatically.|Aucune confirmation du bot. Nouvel essai automatique.
+botLocal|Для напоминаний откройте планер в Telegram и импортируйте задачи|Для нагадувань відкрийте планер у Telegram та імпортуйте завдання|Open the planner in Telegram and import tasks for reminders|Pour les rappels, ouvrez le planning dans Telegram et importez vos tâches
+noReminder|Без даты напоминания нет|Без дати нагадування немає|No reminder without a date|Pas de rappel sans date
+defaultTime|Без времени задача назначена на 09:00|Без часу завдання призначено на 09:00|Tasks without a time default to 09:00|Sans heure, la tâche est prévue à 09:00
 more|Откройте снова для отправки остальных изменений.|Відкрийте знову для надсилання решти змін.|Reopen to send the remaining changes.|Rouvrez pour envoyer la suite.
 nodate|Без даты|Без дати|No date|Sans date
 backup|Скачать часы и бюджет|Завантажити години й бюджет|Download hours and budget|Exporter les heures et le budget
@@ -150,8 +161,16 @@ let prefs=read(pk,{}),lang=Object.hasOwn(langs,prefs.lang)?prefs.lang:'ru',cur=c
 let {tasks,pending,lastBatch}=read(key,{tasks:[],pending:[],lastBatch:[]}),book=read(fk,{rows:[],limits:{}}),page='overview',filter='today',sel=today(),month=/^\d{4}-\d{2}$/.test(prefs.month)?prefs.month:sel.slice(0,7)
 const t=k=>dict[k][Object.keys(langs).indexOf(lang)],money=n=>new Intl.NumberFormat(lang,{style:'currency',currency:cur}).format(n/100),duration=n=>Math.floor(n/60)+' '+t('h')+' '+n%60+' '+t('m'),fmt=(d,opt={day:'numeric',month:'short'})=>d?new Date(d+'T12:00').toLocaleDateString(lang,opt):t('nodate')
 function put(k,v){if(active){changeCloud();return true}try{localStorage.setItem(k,JSON.stringify(v));return true}catch{alert(t('fail'));return false}}
-function persist(){return put(key,{tasks,pending,lastBatch})}
-function save(id){pending=pending.filter(x=>x.id!==id);pending.push(tasks.find(x=>x.id===id)||{id,remove:true});lastBatch=lastBatch.filter(x=>x.id!==id);persist()}
+const currentZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'
+let pendingZone=read(key,{}).pendingZone||''
+function persist(){return put(key,{tasks,pending,lastBatch,pendingZone})}
+function reconcileTasks(previous){
+ pendingZone=currentZone()
+ const ids=new Set(tasks.map(x=>x.id))
+ pending=[...tasks,...[...new Set([...previous,...pending].map(x=>x.id))].filter(id=>!ids.has(id)).map(id=>({id,remove:true}))]
+ lastBatch=[]
+}
+function save(id){pendingZone=currentZone();if(botState==='botFail')botState='';pending=pending.filter(x=>x.id!==id);pending.push(tasks.find(x=>x.id===id)||{id,remove:true});lastBatch=lastBatch.filter(x=>x.id!==id);persist()}
 const paths={cal:'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h1 M12 14h1 M16 14h1 M8 17h1 M12 17h1',overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',tasks:'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',work:'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',budget:'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',pay:'M3 18l7-7 4 4 7-9M15 6h6v6',theme:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'}
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
 const btn=(a,s,cl='link')=>`<button type="button" class="${cl}" data-a="${a}">${s}</button>`,opts=(arr,v,fn=x=>x)=>arr.map(x=>`<option value="${x}" ${x===v?'selected':''}>${fn(x)}</option>`).join('')
@@ -159,11 +178,12 @@ const stat=(k,v,i)=>`<section class="stat ${k}"><div class="flex dim">${t(k)}${i
 function calendar(){
  const d=new Date(sel+'T12:00'),y=d.getFullYear(),m=d.getMonth(),now=today()
  const incoming=plans(true)
- const receipts=incoming.concat(book.rows.filter(r=>r.amount>0&&r.cur===cur&&r.date.startsWith(month)&&!incoming.some(i=>i.id===r.plan)).map(r=>({...r,due:r.date,paid:true})))
+ const credited=totals().rows.filter(x=>x.minutes&&x.credited).map(x=>({...x,due:x.date,amount:wage(x),paid:true}))
+ const receipts=incoming.concat(credited,book.rows.filter(r=>r.amount>0&&r.cur===cur&&r.date.startsWith(month)&&!incoming.some(i=>i.id===r.plan)).map(r=>({...r,due:r.date,paid:true})))
  const dayIncome=receipts.filter(x=>x.due===sel)
  const bills=plans()
  const payments=bills.concat(book.rows.filter(r=>r.amount<0&&r.cur===cur&&r.date.startsWith(month)&&!bills.some(b=>b.id===r.plan)).map(r=>({...r,amount:-r.amount,due:r.date,paid:true})))
- const dayTasks=tasks.filter(x=>x.date===sel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))
+ const dayTasks=tasks.filter(x=>x.date===sel).sort((a,b)=>(a.time||'09:00').localeCompare(b.time||'09:00'))
  const dayBills=payments.filter(x=>x.due===sel)
  const marker=k=>'<i class="pin '+k+'"></i>'
  let cells=Array.from({length:7},(_,i)=>'<small>'+new Date(2024,0,i+1).toLocaleDateString(lang,{weekday:'short'})+'</small>').join('')+'<i></i>'.repeat((new Date(y,m,1).getDay()+6)%7)
@@ -178,8 +198,7 @@ function calendar(){
  <div class="flex wrap legend"><small>${marker('blue')}${t('tasks')}</small><small>${marker('outflow')}${t('payments')}</small><small>${marker('inflow')}${t('income')}</small>${btn('today',t('today'))}</div></section>
  <section><h2>${fmt(sel,{weekday:'long',day:'numeric',month:'long'})}</h2>
  <div class="flex group"><b>${t('tasks')}</b>${btn('new','＋ '+t('new'))}</div>
- ${dayTasks.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s>'+esc(x.title)+'</s>':esc(x.title)}<small>${esc(x.note)}</small></button><b>${esc(x.time)}</b></div>`).join('')||empty}
- ${pending.length?btn('send',t('send')+' · '+pending.length,'primary full'):''}
+ ${dayTasks.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s>'+esc(x.title)+'</s>':esc(x.title)}<small>${esc(x.note)}</small></button><b>${esc(x.time||(x.date?'09:00':''))}</b></div>`).join('')||empty}
  ${dayIncome.length?`<div class="flex group"><b>${t('income')}</b></div>${dayIncome.map(x=>`<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid?'received':'expected')}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid?'':btn('receive:'+x.id,t('receive'))}</div>`).join('')}`:''}
  <div class="flex group"><b>${t('payments')}</b>${btn('bill','＋ '+t('bill'))}</div>
  ${dayBills.map(x=>`<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}${x.repeat?' ↻':''}<small>${x.paid?'✓ '+t('paid'):t('reserve')}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid?'':btn('settle:'+x.id,t('mark'))}</div>`).join('')||empty}</section></div>`
@@ -187,16 +206,15 @@ function calendar(){
 let folded=false;
 function taskView(){
  let day=tasks.filter(x=>x.date===today()),n=day.filter(x=>x.done).length,pct=Math.round(100*n/(day.length||1))
- let list=tasks.filter(x=>filter==='cal'?x.date===sel:filter==='today'?x.date===today():filter==='done'?x.done:true).sort((a,b)=>Number(a.done)-Number(b.done)||((a.date||'z')+a.time).localeCompare((b.date||'z')+b.time))
+ let list=tasks.filter(x=>filter==='cal'?x.date===sel:filter==='today'?x.date===today():filter==='done'?x.done:true).sort((a,b)=>Number(a.done)-Number(b.done)||((a.date||'z')+(a.time||'09:00')).localeCompare((b.date||'z')+(b.time||'09:00')))
  const foldable=page==='overview'&&['today','cal'].includes(filter)&&list.length>1
  return `<section><div class="flex"><div><small class="cap">${t('day')}</small><h2>${fmt(today(),{weekday:'long',day:'numeric',month:'long'})}</h2><small>${t('done')} · ${n} / ${day.length}</small></div><div class="ring" style="background:conic-gradient(#439cff ${pct}%,var(--ctrl) 0)"><b>${pct}%</b></div></div>
  <div class="tabs">${['today','all','done'].map(k=>btn('filter:'+k,t(k),filter===k?'active':'')).join('')}</div>
  
  ${foldable?btn('fold',t(folded?'expand':'collapse')+' · '+list.length+(folded?' ▾':' ▴')):''}
- ${foldable&&folded?'':list.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s class="dim">'+esc(x.title)+'</s>':esc(x.title)}<small>${esc(x.note)}</small><small style="color:var(--blue)">${fmt(x.date)} ${esc(x.time)}</small></button>${btn('delete:'+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>'}
+ ${foldable&&folded?'':list.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s class="dim">'+esc(x.title)+'</s>':esc(x.title)}<small>${esc(x.note)}</small><small style="color:var(--blue)">${fmt(x.date)} ${esc(x.time||(x.date?'09:00':''))}</small></button>${btn('delete:'+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>'}
  ${btn('new','＋ '+t('new'))}
- ${pending.length?btn('send',t('send')+' · '+pending.length,'primary full')+'<small>'+t('notify')+'</small>':''}
- <details><summary>${t('transfer')}</summary>${lastBatch.length?btn('retry',t('retry')):''}<small>${t('import')}</small><input type="file" id="import" accept=".json,application/json"></details></section>`
+ <details><summary>${t('transfer')}</summary>${!window.telegramLoginUrl&&lastBatch.length?btn('retry',t('retry')):''}<small>${t('import')}</small><input type="file" id="import" accept=".json,application/json"></details></section>`
 }
 function nextId(){
  let n=Date.now()
@@ -207,9 +225,27 @@ function nextId(){
 function elapsed(a,b){
  if(!a||!b)return 0
  const mins=v=>Number(v.slice(0,2))*60+Number(v.slice(3))
- return (mins(b)-mins(a)+1440)%1440
+ return (mins(b)-mins(a)+1440)%1440||1440
 }
-function wage(x){return Math.round(x.minutes*x.rate/60)}
+function wage(x){return x.partPay??Math.round(x.minutes*x.rate/60)}
+// Keep one source shift for presets and deletion. Allocate any rounding remainder to day two.
+function splitShift(x){
+ if(!x.minutes||!x.from||!x.to||x.from<x.to||x.to==='00:00'||elapsed(x.from,x.to)!==x.minutes)return [x]
+ const first=elapsed(x.from,'00:00'),next=new Date(x.date+'T12:00')
+ next.setDate(next.getDate()+1)
+ const left={...x,to:'00:00',minutes:first,source:x}
+ const right={...x,date:iso(next),from:'00:00',minutes:x.minutes-first,partPay:wage(x)-wage(left),
+  source:x,credited:x.nextCredited??x.credited,second:true}
+ return [left,right]
+}
+function setCredit(x,value){
+ const row=x.source||x
+ if(x.second)row.nextCredited=value
+ else{
+  if(x.source&&row.nextCredited==null)row.nextCredited=!!row.credited
+  row.credited=value
+ }
+}
 function plans(incoming=false){
  const end=new Date(+month.slice(0,4),+month.slice(5),0).getDate()
  return (book.plans||[]).filter(x=>(x.kind==="regular")===incoming&&x.cur===cur&&x.date.slice(0,7)<=month&&(x.repeat||x.date.startsWith(month))&&(!x.stop||month<x.stop)).map(x=>({...x,due:month+'-'+String(Math.min(end,+x.date.slice(8))).padStart(2,'0'),paid:book.rows.some(r=>r.plan===x.id&&r.cur===cur&&r.date.startsWith(month))})).sort((a,b)=>a.due.localeCompare(b.due))
@@ -226,8 +262,8 @@ function incomeView(){
  ${entries.map(x=>`<div class="row wrap"><div class="grow">${esc(x.name)}<small>${fmt(x.due)}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b><div class="flex wrap" style="width:100%">${x.paid?'<span>✓ '+t('received')+'</span>':btn('receive:'+x.id,t('receive'))}${btn('stop:'+x.id,t('stop'),'dim')}</div></div>`).join('')}
  ${btn('regular','＋ '+t('regular'))}</section>`
 }
-function actions(a,id){
- if(a==='credit')for(const x of totals().rows)if(x.minutes&&!x.credited&&wage(x)>0)x.credited=true
+function actions(a,id,vDate){
+ if(a==='credit')for(const x of totals().rows)if(x.minutes&&!x.credited&&wage(x)>0)setCredit(x,true)
  if(a==='settle'||a==='receive'){
   const x=plans(a==='receive').find(z=>z.id===id)
   if(x&&!x.paid)book.rows.unshift({cur,name:x.name,id:nextId(),date:x.due,plan:id,amount:a==='receive'?x.amount:-x.amount})
@@ -236,17 +272,21 @@ function actions(a,id){
   const x=book.plans.find(z=>z.id===id)
   if(x&&confirm(t(x.kind==='regular'?'stopIncome':'stopQ')))x.stop=month
  }
- if(a==='undo'&&confirm(t('undo')))book.rows.find(z=>z.id===id).credited=false
- if(a==='remove'&&confirm(t(book.rows.find(z=>z.id===id)?.credited?'removePaid':'del')))book.rows=book.rows.filter(z=>z.id!==id)
+ if(a==='undo'&&confirm(t('undo')))setCredit(totals().rows.find(z=>z.id===id&&z.date===vDate),false)
+ if(a==='remove'){
+  const row=book.rows.find(z=>z.id===id)
+  const prompt=splitShift(row).length>1?'removeBoth':row.credited?'removePaid':'del'
+  if(confirm(t(prompt)))book.rows=book.rows.filter(z=>z.id!==id)
+ }
  put(fk,book)
 }
-function totals(){
- const rows=book.rows.filter(x=>x.cur===cur&&x.date.slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date))
+function totals(currency=cur){
+ const rows=book.rows.filter(x=>x.cur===currency).flatMap(splitShift).filter(x=>x.date.slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date))
  const sum=f=>rows.reduce((s,x)=>s+f(x),0)
- return {rows,mins:sum(x=>x.minutes||0),pay:sum(x=>x.minutes?Math.round(x.minutes*x.rate/60):0),potential:sum(x=>x.minutes&&!x.credited?wage(x):0),income:sum(x=>x.minutes&&x.credited?wage(x):Math.max(0,x.amount||0)),spent:sum(x=>Math.max(0,-x.amount||0)),limit:book.limits[cur+month]}
+ return {rows,mins:sum(x=>x.minutes||0),pay:sum(x=>x.minutes?wage(x):0),potential:sum(x=>x.minutes&&!x.credited?wage(x):0),income:sum(x=>x.minutes&&x.credited?wage(x):Math.max(0,x.amount||0)),spent:sum(x=>Math.max(0,-x.amount||0)),limit:book.limits[currency+month]}
 }
 function summaryView({mins,potential,income,spent}){
- const day=tasks.filter(x=>x.date===today()).sort((x,y)=>Number(x.done)-Number(y.done)||(x.time||'99').localeCompare(y.time||'99'))
+ const day=tasks.filter(x=>x.date===today()).sort((x,y)=>Number(x.done)-Number(y.done)||(x.time||'09:00').localeCompare(y.time||'09:00'))
  const done=day.filter(x=>x.done).length
  const remaining=income-spent-plans().reduce((s,x)=>s+(x.paid?0:x.amount),0)
  const metric=(key,value,dest)=>`<button class="metric" data-a="nav:${dest}"><small>${t(key)}</small><b>${value}</b></button>`
@@ -254,13 +294,44 @@ function summaryView({mins,potential,income,spent}){
  return `<div class="cols minimal"><section>
  <div class="flex"><h2>${t('today')}</h2><span class="dim">${fmt(today())}</span></div>
  ${day.length?`<div class="flex"><small>${t('done')} · ${done} / ${day.length}</small>${day.length>1?btn('fold',t(compact?'expand':'collapse')+(compact?' ▾':' ▴')):''}</div><div class="track"><div style="background:var(--blue);width:${100*done/day.length}%"></div></div>`:''}
- ${compact?'':day.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s class="dim">'+esc(x.title)+'</s>':esc(x.title)}</button><small>${esc(x.time)}</small></div>`).join('')||'<div class="empty">'+t('empty')+'</div>'}
- <div class="flex wrap">${btn('new','＋ '+t('new'))}${pending.length?btn('send',t('send')+' · '+pending.length,''):''}</div></section>
+ ${compact?'':day.map(x=>`<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done?'yes':''}" data-a="toggle:${x.id}">${x.done?'✓':''}</button><button class="grow" data-a="edit:${x.id}">${x.done?'<s class="dim">'+esc(x.title)+'</s>':esc(x.title)}</button><small>${esc(x.time||(x.date?'09:00':''))}</small></div>`).join('')||'<div class="empty">'+t('empty')+'</div>'}
+ <div class="flex wrap">${btn('new','＋ '+t('new'))}</div></section>
  <section><h2 style="text-transform:capitalize">${fmt(month+'-01',{month:'long',year:'numeric'})}</h2>
  ${metric('hours',duration(mins),'work')}${metric('potential',money(potential),'work')}${metric('available',money(remaining),'budget')}</section></div>`
 }
 function tools(){
  return `<div class="flex tools">${page==='tasks'?'':'<input id="month" aria-label="'+t('month')+'" type="month" value="'+month+'">'}<select id="lang" aria-label="${t('lang')}">${opts(Object.keys(langs),lang,x=>langs[x])}</select><select id="cur" aria-label="${t('currency')}">${opts(curr,cur)}</select><button aria-label="${t('theme')}" data-a="theme">${icon('theme')}</button></div>`
+}
+let rates=[],rateDay='',rateState=''
+async function loadRates(){
+ if(rateState==='ratesWait')return
+ rateState='ratesWait'
+ try{
+  const response=await fetch('https://api.frankfurter.dev/v2/rates?base=EUR&quotes='+legacy.filter(c=>c!=='EUR').join(','),{signal:AbortSignal.timeout(10000),referrerPolicy:'no-referrer'})
+  if(!response.ok)throw Error()
+  rates=(await response.json()).filter(r=>r.base==='EUR'&&legacy.includes(r.quote)&&Number.isFinite(r.rate)&&r.rate>0&&validDate(r.date))
+  rateDay=today();rateState=''
+ }catch{rateState='ratesMissing'}
+ showBalance()
+}
+function showBalance(){
+ const el=$('combined')
+ if(!el)return
+ const amounts=legacy.map(code=>{
+  const {income,spent}=totals(code)
+  return {code,value:income-spent}
+ }).filter(x=>x.value)
+ if(!amounts.some(x=>x.code!==cur)){el.hidden=true;return}
+ el.hidden=false
+ if(!rateState&&rateDay!==today())loadRates()
+ const quote=c=>c==='EUR'?1:rates.find(r=>r.quote===c)?.rate
+ const codes=new Set([cur,...amounts.map(x=>x.code)])
+ const total=amounts.reduce((sum,x)=>sum+x.value/quote(x.code),0)*quote(cur)
+ const missing=rateState||!Number.isFinite(total)
+ const details=amounts.map(x=>x.code+' '+(x.value/100).toLocaleString(lang,{minimumFractionDigits:2})).join(' · ')
+ el.innerHTML='<small>'+t('allBalance')+'</small><h2>'+(missing?'—':'≈ '+money(Math.round(total)))+'</h2><small>'+details+'</small>'+
+  (missing?'<small>'+t(rateState||'ratesMissing')+'</small>'+(rateState==='ratesWait'?'':btn('rates','↻ '+t('ratesLast'))):
+   '<details><summary>'+t('ratesLast')+' · Frankfurter</summary>'+rates.filter(r=>codes.has(r.quote)).map(r=>'<small>'+r.date+' · 1 EUR = '+r.rate+' '+r.quote+'</small>').join('')+'</details>')
 }
 function render(){
  document.documentElement.lang=lang;document.title=t('planner');document.body.className=light?'light':''
@@ -268,13 +339,14 @@ function render(){
  const {rows,mins,pay,potential,income,spent,limit}=totals(),work=page==='work',overview=page==='overview'
  const budget=`<section><div class="flex wrap"><div><h2>${t('limit')}</h2><small>${limit==null?'—':money(limit)}</small></div>${btn('limit',t('set'))}</div><div class="track"><div style="width:${Math.min(100,spent/(limit||1)*100)}%;background:${limit!=null&&spent>limit?'#ff756a':'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential?btn('credit','＋ '+t('credit'),''):''}</div>${btn('tx','＋ '+t('tx'),'primary full')}</section>`
  const hours=`<section><div class="flex"><h2>${t('hours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift','＋ '+t('shift'),'primary full')}</section>`
- const history='<section><h2>'+t('history')+'</h2>'+(rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>`<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work?'· '+money(x.rate)+' / '+t('h')+(x.from?' · '+esc(x.from)+'–'+esc(x.to)+(x.from>x.to?' (+1)':''):''):''} ${x.credited?' · '+t('credited'):''}</small></div><b style="color:${work?'inherit':x.credited||x.amount>0?'var(--green)':'var(--red)'}">${work?duration(x.minutes):money(x.credited?wage(x):x.amount)}${work?'<small>'+money(Math.round(x.minutes*x.rate/60))+'</small>':''}</b>${btn((!work&&x.credited?'undo:':'remove:')+x.id,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>')+jumpView(work)+'</section>'
+ const history='<section><h2>'+t('history')+'</h2>'+(rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>`<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work?'· '+money(x.rate)+' / '+t('h')+(x.from?' · '+esc(x.from)+'–'+esc(x.to)+(x.from>=x.to?' (+1)':''):''):''} ${x.credited?' · '+t('credited'):''}</small></div><b style="color:${work?'inherit':x.credited||x.amount>0?'var(--green)':'var(--red)'}">${work?duration(x.minutes):money(x.credited?wage(x):x.amount)}${work?'<small>'+money(wage(x))+'</small>':''}</b>${btn((!work&&x.credited?'undo:':'remove:')+x.id+':'+x.date,'×','remove')}</div>`).join('')||'<div class="empty">'+t('empty')+'</div>')+jumpView(work)+'</section>'
  const stats=page==='budget'?stat('income',money(income),'pay')+stat('expense',money(spent),'budget')+stat('balance',money(income-spent),'overview'):''
  $('app').innerHTML=`<header><h1>${t(page)}</h1>${page==='cal'?'<select id="cur" aria-label="'+t('currency')+'">'+opts(curr,cur)+'</select>':tools()}</header>
  <div id="account"></div>
+ ${page==='budget'?'<section id="combined" aria-live="polite" hidden></section>':''}
  ${stats?'<div class="stats">'+stats+'</div>':''}${page==='cal'?calendar():page==='tasks'?taskView():overview?summaryView({mins,potential,income,spent}):'<div class="cols">'+history+(work?hours:'<div class="stack">'+budget+incomeView()+planView()+'</div>')+'</div>'}
  ${page==='tasks'||page==='cal'||overview?'':'<details><summary>'+t('backup')+' / '+t('restore')+'</summary><small>'+t(active?'cloudHelp':'local')+'</small>'+btn('backup',t('backup'))+btn('cloud-full',t('full'))+'<label>'+t('restore')+'<input type="file" id="restore" accept=".json"></label></details>'}`
- drawStatus()
+ drawStatus();showBalance()
 }
 function shiftPresets(rows,currency){
  const seen=new Set();return rows.filter(r=>r.cur===currency&&r.minutes>0&&typeof r.name==='string'&&r.name.trim()).slice().sort((a,b)=>b.id-a.id).filter(r=>{const key=r.name.trim().toLowerCase();if(seen.has(key))return false;seen.add(key);return true})
@@ -294,12 +366,25 @@ function form(k,id){
  $('modal').innerHTML=`<form id="entry"><h2>${t(k)} ${task?'':'· '+cur}</h2>
  ${limit?month+num('limit',book.limits[cur+month]==null?'':book.limits[cur+month]/100):
  (shift?input('date','date',date,'required')+presetPicker+input('project','text','','required maxlength="120"'):input(task?'name':'category','text',x.title,'required maxlength="120"')+input('date','date',date,task&&page!=='cal'?'':'required'))+
- (task?`<label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>${input('time','time',x.time)}<label>${t('rem')}<select name="rem">${opts([0,15,60,1440],x.remind||0,n=>n?t('before').replace('{0}',n):t('start'))}</select></label>`:
+ (task?`<label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>${input('time','time',x.time)}<label>${t('rem')}<select name="rem">${opts([0,15,60,1440],x.remind||0,n=>n?t('before').replace('{0}',n):t('start'))}</select></label><small id="reminderTime" aria-live="polite"></small>`:
  shift?'<label>'+t('type')+'<select id="mode" name="mode">'+opts(['interval','manual'],'interval',t)+'</select></label><div id="clock"><div class="flex">'+input('from','time','','required')+input('to','time','','required')+'</div></div><div id="manual" hidden><div class="flex">'+input('hours','number',0,'required min="0" max="24"')+input('min','number',0,'required min="0" max="59"')+'</div></div>'+num('rate','')+'<div class="shift-preview" id="result" aria-live="polite"></div>':
  k==='regular'?num('sum','','0.01')+'<small>'+t('repeat')+'</small>':
  plan?num('sum','','0.01')+'<label class="flex">'+t('repeat')+'<input style="width:22px;height:22px" name="repeat" type="checkbox" ></label>':
  '<label>'+t('type')+'<select name="type">'+opts(['expense','income'],'expense',t)+'</select></label>'+num('sum','','0.01'))}
  <div class="flex">${btn('close',t('cancel'))}<button class="primary">${t('save')}</button></div></form>`
+ if(task){
+  const f=$('entry').elements
+  const refresh=()=>{
+   const date=f.date.value,time=f.time.value
+   f.rem.disabled=!date
+   f.rem.options[0].textContent=!date?t('noReminder'):time?t('start'):'09:00'
+   const due=new Date(date+'T'+(time||'09:00'))
+   due.setTime(due.getTime()-Number(f.rem.value)*60000)
+   $('reminderTime').textContent=!date?'':(time?'':t('defaultTime')+' · ')+t('rem')+' · '+due.toLocaleString(lang,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+  }
+  $('entry').oninput=refresh
+  refresh()
+ }
  if(shift){
   const refresh=()=>{
    const f=$('entry').elements,clock=$('mode').value==='interval'
@@ -308,7 +393,7 @@ function form(k,id){
    for(const n of ['hours','min'])f[n].disabled=clock
    const a=f.from.value,b=f.to.value
    const minutes=clock?elapsed(a,b):Number(f.hours.value)*60+Number(f.min.value)
-   $('result').textContent=minutes>0&&minutes<=1440?duration(minutes)+(clock&&b<a?' · '+t('night'):'')+(f.rate.value!==''&&Number(f.rate.value)>=0?' · '+money(Math.round(minutes*Math.round(Number(f.rate.value)*100)/60)):''):''
+   $('result').textContent=minutes>0&&minutes<=1440?duration(minutes)+(clock&&b<=a?' · '+t('night'):'')+(f.rate.value!==''&&Number(f.rate.value)>=0?' · '+money(Math.round(minutes*Math.round(Number(f.rate.value)*100)/60)):''):''
   }
   $('entry').oninput=refresh
   if(presets.length)$('shiftPreset').onchange=()=>{const f=$('entry').elements,v=$('shiftPreset').value;if(v!=='')fillShift(f,presets[Number(v)]);else{f.project.value='';f.rate.value='';f.mode.value='interval';f.from.value='';f.to.value='';f.hours.value=0;f.min.value=0}refresh()}
@@ -318,7 +403,7 @@ function form(k,id){
   e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),name=(f.name||f.project||f.category||'').trim(),minutes=f.mode==='interval'?elapsed(f.from,f.to):+f.hours*60+ +f.min
   if(!limit&&!name||shift&&(!minutes||minutes>1440))return alert(t('error'))
   if(task){
-   const item={id:x.id||Date.now(),date:f.date,time:f.time,title:name,note:f.note,remind:+f.rem,done:x.done||false}
+   const item={id:x.id||nextId(),date:f.date,time:f.time,title:name,note:f.note,remind:Number(f.rem||0),done:x.done||false}
    folded=false;tasks=tasks.filter(y=>y.id!==item.id).concat(item);save(item.id)
    if(page==='cal'&&item.date){sel=item.date;month=sel.slice(0,7)}else filter=item.date===today()?'today':'all'
   }else{
@@ -331,27 +416,63 @@ function form(k,id){
  }
  $('modal').showModal()
 }
+let botSession=-1,botState='',retryTimer,attempts=0
+const autoBot=()=>active&&window.telegramLoginUrl&&/^tg-\d+-\d+$/.test(owner)
+function botStatus(){
+ if(telegramMode&&tg.isVersionAtLeast?.('6.2')){
+  const guard=!!(active&&(dirty||pending.length))
+  if(guard!==tg.isClosingConfirmationEnabled){
+   if(guard)tg.enableClosingConfirmation?.()
+   else tg.disableClosingConfirmation?.()
+  }
+ }
+ if(botSession!==ticket){
+  clearTimeout(retryTimer);botSession=ticket;botState='';attempts=0
+ }
+ if(!pending.length)return botState==='botOK'?'<small role="status">✓ '+t('botOK')+'</small>':''
+ if(!window.telegramLoginUrl&&inTG)return btn('send',t('send')+' · '+pending.length)
+ if(!autoBot())return '<small>'+t(telegramMode?'botWait':'botLocal')+'</small>'
+ if(botState==='botOK')botState=''
+ if(!dirty&&!busy&&state==='online'&&!botState)queueMicrotask(syncBot)
+ return '<div class="flex wrap"><small role="status">'+t(botState||'botWait')+' · '+pending.length+'</small>'+
+  (botState==='botFail'?btn('send',t('retry')):'')+'</div>'
+}
+async function syncBot(){
+ if(!autoBot()||!pending.length||dirty||busy||state!=='online'||botState==='botBusy')return
+ clearTimeout(retryTimer)
+ const session=ticket,revision=rev
+ botState='botBusy';drawStatus()
+ try{
+  const rand=crypto.getRandomValues(new Uint32Array(2))
+  const batch={revision,changes:pending,lang,tz:pendingZone||currentZone(),
+   requestId:(rand[0]&0xfffff)*4294967296+rand[1]+1}
+  const target=owner,idToken=await user.getIdToken()
+  if(session!==ticket||revision!==rev||dirty)return
+  const body=JSON.stringify({idToken,owner:target,batch})
+  const response=await fetch(window.telegramLoginUrl,{method:'POST',headers:{'Content-Type':'application/json'},
+   body,keepalive:new TextEncoder().encode(body).length<60000,redirect:'error',signal:AbortSignal.timeout(20000)})
+  if(!response.ok||!(await response.json()).saved)throw Error()
+  if(session!==ticket||revision!==rev||dirty||state==='conflict')return
+  attempts=0;botState='botOK';lastBatch=[];pending=[];persist()
+ }catch{
+  if(session!==ticket||revision!==rev||dirty)return
+  botState='botFail'
+  retryTimer=setTimeout(()=>{if(session===ticket&&botState==='botFail'){botState='';drawStatus()}},Math.min(60000,3000*2**attempts++))
+ }finally{
+  if(session===ticket){
+   if(botState==='botBusy')botState=''
+   drawStatus()
+  }
+ }
+}
 async function transmit(retry){
- if(telegramMode&&!active)return alert(t('issue'))
+ if(window.telegramLoginUrl)return syncBot()
  if(active&&dirty)return alert(t(state))
  if(!telegramMode&&(!tg?.sendData||!tg.platform||tg.platform==='unknown'))return alert(t('bot'))
  const queue=retry?[...lastBatch,...pending]:pending,pack={tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',lang,changes:[]}
  for(const x of queue){pack.changes.push(x);if(new TextEncoder().encode(JSON.stringify(pack)).length>4096){pack.changes.pop();break}}
  if(!pack.changes.length)return alert(t('error'))
  if(queue.length>pack.changes.length&&!confirm(t('more')))return
- if(telegramMode){
-  const before=JSON.stringify(snapshot()),session=ticket
-  try{
-   const rand=crypto.getRandomValues(new Uint32Array(2))
-   pack.requestId=(rand[0]&0xfffff)*4294967296+rand[1]+1
-   const response=await fetch(window.telegramLoginUrl,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({idToken:await user.getIdToken(),batch:pack}),redirect:'error',signal:AbortSignal.timeout(15000)})
-   if(!response.ok||!(await response.json()).saved)throw Error()
-   if(ticket!==session||!active||before!==JSON.stringify(snapshot()))return
-   lastBatch=pack.changes;pending=queue.slice(lastBatch.length);persist();render()
-  }catch{alert(t('bot'))}
-  return
- }
  let old=pending,prev=lastBatch;lastBatch=pack.changes;pending=queue.slice(lastBatch.length)
  try{if(!persist())throw Error()
  if(active){
@@ -372,6 +493,7 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.a.split(':'),id=Number(v)
 
  if(a.startsWith('cloud-'))return accountAction(a.slice(6))
+ if(a==='rates'){rateDay='';loadRates();return showBalance()}
  if(a==='jump'){month=v.slice(0,7);cur=v.slice(8);sel=month+'-01';put(pk,{lang,cur,light,month})}
  if(a==='nav'){if(v==='overview')filter='today';if(v==='cal'&&sel.slice(0,7)!==month)sel=month===today().slice(0,7)?today():month+'-01';page=v;window.scrollTo(0,0)}
  if(a==='theme'){if($('modal').open)$('modal').close();light=!light;put(pk,{lang,cur,light,month})}
@@ -384,7 +506,7 @@ document.addEventListener('click',e=>{
  if(a==='toggle'){const x=tasks.find(z=>z.id===id);x.done=!x.done;save(id)}
  if(a==='delete'&&confirm(t('del'))){tasks=tasks.filter(z=>z.id!==id);save(id)}
  if(a==='fold')folded=!folded
- if(['credit','undo','receive','settle','stop','remove'].includes(a))actions(a,id)
+ if(['credit','undo','receive','settle','stop','remove'].includes(a))actions(a,id,b.dataset.a.split(':')[2])
  if(a==='send'||a==='retry')return transmit(a==='retry')
  if(a==='backup')return backup()
  render()
@@ -402,7 +524,9 @@ document.addEventListener('change',async e=>{
    if(token!==ticket)return
    if(id==='restore'&&raw.book&&Array.isArray(raw.tasks)){
     if(confirm(t('overwrite')+' · '+t('tasks')+' + '+t('budget')+' + '+t('work'))){
+     const previous=[...tasks,...pending]
      loadView(raw)
+     reconcileTasks(previous)
      if(active)changeCloud()
      else{persist();put(fk,book);put(pk,{lang,cur,light,month})}
      render()
@@ -411,9 +535,9 @@ document.addEventListener('change',async e=>{
    }
    const data=raw
    if(id==='import'){
-    if(pending.length)return alert(t('send'))
+    if(pending.length&&autoBot())return alert(t('botWait'))
     if(!Array.isArray(data)||!data.every(x=>Number.isSafeInteger(x.id)&&x.id>0&&typeof x.title==='string'&&typeof x.note==='string'&&(x.date===''||validDate(x.date))&&typeof x.time==='string'&&/^(\d\d:\d\d)?$/.test(x.time)&&[0,15,60,1440].includes(x.remind)&&typeof x.done==='boolean'))throw Error()
-    if(confirm(t('replace'))){tasks=data;lastBatch=[];persist();filter='all'}
+    if(confirm(t('replace'))){const previous=tasks;tasks=data;reconcileTasks(previous);persist();filter='all'}
    }else{
     if(data.plans!==undefined&&(!Array.isArray(data.plans)||!data.plans.every(x=>Number.isSafeInteger(x.id)&&legacy.includes(x.cur)&&validDate(x.date)&&typeof x.name==='string'&&['bill','sub','regular'].includes(x.kind)&&Number.isSafeInteger(x.amount)&&x.amount>0&&typeof x.repeat==='boolean')))throw Error()
     if(!Array.isArray(data.rows)||!data.rows.every(x=>Number.isSafeInteger(x.id)&&legacy.includes(x.cur)&&validDate(x.date)&&typeof x.name==='string'&&(x.minutes?Number.isInteger(x.minutes)&&x.minutes>0&&x.minutes<=1440&&Number.isSafeInteger(x.rate)&&x.rate>=0&&x.amount===undefined:Number.isSafeInteger(x.amount)))||!data.limits||typeof data.limits!=='object'||!Object.values(data.limits).every(n=>Number.isSafeInteger(n)&&n>=0))throw Error()
@@ -434,12 +558,13 @@ const enabled=!!(config?.apiKey&&config.authDomain&&config.projectId&&config.app
 let F,A,auth,db,user,owner='',email='',ref,rev=0,dirty=false,busy=false,state='offline',ready=false,stopWatch,stopDevice,pairCode='',ticket=0,sequence=0,delayed=null,active=false
 const draftStore=telegramMode?localStorage:sessionStorage
 const draftKey=()=> 'planner.draft.'+owner
-function snapshot(){return {tasks,pending,lastBatch,book,lang,cur,light,month}}
+function snapshot(){return {tasks,pending,lastBatch,book,lang,cur,light,month,...(pending.length&&pendingZone?{pendingZone}:{})}}
 function loadView(x){
  if(!Array.isArray(x.tasks)||!Array.isArray(x.book?.rows)||!x.book.limits||!Object.hasOwn(langs,x.lang)||!curr.includes(x.cur))throw Error('format')
  if(![...x.tasks,...(x.pending||[]),...(x.lastBatch||[]),...x.book.rows,...(x.book.plans||[])].every(v=>Number.isSafeInteger(v.id)))throw Error('id')
  if(x.tasks.some(v=>typeof v.title!=='string'||(v.date&&!validDate(v.date))||(v.time&&!/^\d\d:\d\d$/.test(v.time)))||[...x.book.rows,...(x.book.plans||[])].some(v=>!validDate(v.date)||!legacy.includes(v.cur)))throw Error('item')
  ;({tasks,pending=[],lastBatch=[],book,lang,cur,light}=x)
+ pendingZone=x.pendingZone||''
  if(/^\d{4}-\d{2}$/.test(x.month))month=x.month
  if(!sel.startsWith(month))sel=month+'-01'
 }
@@ -452,7 +577,7 @@ function countData(x){return x.tasks.length+x.book.rows.length+(x.book.plans?.le
 function drawStatus(){
  const el=$('account');if(!el)return
  const action=(a,k)=>btn('cloud-'+a,t(k))
- el.innerHTML='<div class="flex wrap"><small role="status">'+esc(email)+(email?' · ':'')+t(state)+'</small>'+
+ el.innerHTML=botStatus()+'<div class="flex wrap"><small role="status">'+esc(email)+(email?' · ':'')+t(state)+'</small>'+
  (telegramMode?(active?action(linked?'disconnect':'google',linked?'disconnectGoogle':'connectGoogle'):'…'):user?action('out','logout'):enabled?(ready?action('in',inTG?'linkDevice':'login'):'…'):action('setup','login'))+'</div>'+
  (pairCode?'<small>'+t('guide')+'</small><input readonly onclick="this.select()" value="'+esc(pairCode)+'">'+action('browser','browser'):'')+
  (active?'<div class="flex wrap">'+(countData(guest())?action('import','migrate'):'')+(telegramMode?(countData(guest(true))?action('legacy','legacyLocal'):''):!user.isAnonymous&&owner===user.uid?(!window.telegramLoginUrl?action('pair','linkDevice'):'')+action('devices','devices'):'')+'</div>':'')+
@@ -474,6 +599,8 @@ async function flush(){
   if(new TextEncoder().encode(payload).length>950000)throw Error('size')
   await F.runTransaction(db,async tx=>{
    const s=await tx.get(r)
+   // Two open clients may acknowledge the same bot update.
+   if(s.data()?.rev===base+1&&s.data().payload===payload)return
    if((s.data()?.rev||0)!==base)throw Error('conflict')
    tx.set(r,{rev:base+1,payload})
   })
@@ -485,7 +612,7 @@ async function flush(){
  }catch(e){if(token===ticket)report(e)}
  finally{
   if(token===ticket){busy=false;if(delayed&&!$('modal').open){const d=delayed;delayed=null;accept(d)}
-   if(dirty&&state==='saving')flush()}
+   if(dirty&&state==='saving')flush();else drawStatus()}
  }
 }
 function accept(d){
@@ -672,6 +799,7 @@ async function accountAction(a){
   const existing=new Set([...tasks,...pending].map(x=>x.id))
   tasks=merge(g.tasks,tasks);pending=merge((g.pending||[]).filter(x=>!existing.has(x.id)),pending)
   lastBatch=merge(g.lastBatch,lastBatch)
+  if(autoBot()){pendingZone=currentZone();pending=merge(pending,g.tasks.filter(x=>!existing.has(x.id)))}
   book={...g.book,...book,rows:merge(g.book.rows,book.rows),plans:merge(g.book.plans,book.plans),limits:{...g.book.limits,...book.limits}}
   changeCloud();render()
  }
@@ -691,10 +819,10 @@ async function accountAction(a){
  }catch(e){if(['pair','devices','in'].includes(a))alert(t('error')+' '+(e.code||''));else report(e)}
 }
 $('modal').addEventListener('close',()=>{if(delayed&&!busy){const d=delayed;delayed=null;accept(d)}})
-window.addEventListener('online',()=>{if(dirty)flush();else if(telegramMode&&!active&&!$('modal').open)location.reload()})
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+window.addEventListener('online',()=>{if(rateState==='ratesMissing'&&$('combined'))loadRates();if(dirty)flush();else if(autoBot())syncBot();else if(telegramMode&&!active&&!$('modal').open)location.reload()})
+window.addEventListener('beforeunload',e=>{if(dirty||autoBot()&&pending.length){e.preventDefault();e.returnValue=''}})
 function jumpView(work){
- const periods=[...new Set(book.rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>x.date.slice(0,7)+' '+x.cur))].filter(x=>x!==month+' '+cur&&curr.includes(x.slice(8))).sort().reverse()
+ const periods=[...new Set(book.rows.flatMap(splitShift).filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>x.date.slice(0,7)+' '+x.cur))].filter(x=>x!==month+' '+cur&&curr.includes(x.slice(8))).sort().reverse()
  return periods.length?'<details><summary>'+t('jump')+' · '+periods.length+'</summary><div class="flex wrap">'+periods.map(x=>btn('jump:'+esc(x),esc(x))) .join('')+'</div></details>':''
 }
 
