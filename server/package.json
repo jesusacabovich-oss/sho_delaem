@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@tma.js/init-data-node": "^2.0.8",
+    "firebase-admin": "^14.7.0"
+  }
+}
