@@ -1,4 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Planner</title>
+<script src="./telegram-config.js"></script>
 <script src="./firebase-config.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -19,6 +20,10 @@ body{--red:#ff7975;--green:#57da85}body.light{--red:#bf292d;--green:#087638}.out
 <body><aside id="side"></aside><main id="app"></main><dialog id="modal"></dialog>
 <script>
 const strings=`login|Войти с Google|Увійти з Google|Sign in with Google|Connexion Google
+connectGoogle|Подключить Google|Підключити Google|Connect Google|Associer Google
+grantGoogle|Этот аккаунт получит доступ к чтению и изменению всех записей.|Цей акаунт зможе читати й змінювати всі записи.|This account can read and modify all records.|Ce compte pourra lire et modifier toutes les entrées.
+disconnectGoogle|Отключить Google|Відключити Google|Disconnect Google|Dissocier Google
+legacyLocal|Импорт старых записей устройства|Імпорт старих записів пристрою|Import old device records|Importer les anciennes données
 linkDevice|Подключить Telegram|Підключити Telegram|Link Telegram|Associer Telegram
 guide|Скопируйте код. Откройте планер в браузере, войдите через Google и вставьте код в «Подключить Telegram». Код действует 10 минут. Никому его не отправляйте.|Скопіюйте код. Відкрийте планер у браузері, увійдіть через Google та вставте код у «Підключити Telegram». Код діє 10 хвилин. Не надсилайте його іншим.|Copy the code. Open the planner in your browser, sign in with Google and paste it under Link Telegram. Valid for 10 minutes. Keep it private.|Copiez le code. Ouvrez le planning dans le navigateur, connectez-vous avec Google et collez le code dans Associer Telegram. Valable 10 minutes. Gardez-le secret.
 browser|Открыть в браузере|Відкрити в браузері|Open in browser|Ouvrir dans le navigateur
@@ -137,7 +142,9 @@ overwrite|Заменить все часы и бюджеты?|Замінити �
 const dict=Object.fromEntries(strings.split('\n').map(l=>{let [k,...a]=l.split('|');return [k,a]}))
 const langs={ru:'Русский',uk:'Українська',en:'English',fr:'Français'},curr=['UAH','EUR','USD','PLN'],legacy='EUR UAH USD GBP PLN CHF RUB CAD AUD CZK RON SEK NOK DKK TRY GEL KZT MDL'.split(' ')
 const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),iso=d=>[d.getFullYear(),... [d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0'))].join('-'),today=()=>iso(new Date()),tg=window.Telegram?.WebApp
-const key='planner.offline.v2',fk='planner.accounts.v3',pk='planner.prefs.v3'
+const telegramMode=!!(window.telegramLoginUrl&&tg?.initData&&tg.initDataUnsafe?.user?.id)
+const suffix=telegramMode?'.tg.'+tg.initDataUnsafe.user.id:''
+const key='planner.offline.v2'+suffix,fk='planner.accounts.v3'+suffix,pk='planner.prefs.v3'+suffix
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 let prefs=read(pk,{}),lang=Object.hasOwn(langs,prefs.lang)?prefs.lang:'ru',cur=curr.includes(prefs.cur)?prefs.cur:'EUR',light=!!prefs.light
 let {tasks,pending,lastBatch}=read(key,{tasks:[],pending:[],lastBatch:[]}),book=read(fk,{rows:[],limits:{}}),page='overview',filter='today',sel=today(),month=/^\d{4}-\d{2}$/.test(prefs.month)?prefs.month:sel.slice(0,7)
@@ -325,12 +332,26 @@ function form(k,id){
  $('modal').showModal()
 }
 async function transmit(retry){
+ if(telegramMode&&!active)return alert(t('issue'))
  if(active&&dirty)return alert(t(state))
- if(!tg?.sendData||!tg.platform||tg.platform==='unknown')return alert(t('bot'))
+ if(!telegramMode&&(!tg?.sendData||!tg.platform||tg.platform==='unknown'))return alert(t('bot'))
  const queue=retry?[...lastBatch,...pending]:pending,pack={tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',lang,changes:[]}
  for(const x of queue){pack.changes.push(x);if(new TextEncoder().encode(JSON.stringify(pack)).length>4096){pack.changes.pop();break}}
  if(!pack.changes.length)return alert(t('error'))
  if(queue.length>pack.changes.length&&!confirm(t('more')))return
+ if(telegramMode){
+  const before=JSON.stringify(snapshot()),session=ticket
+  try{
+   const rand=crypto.getRandomValues(new Uint32Array(2))
+   pack.requestId=(rand[0]&0xfffff)*4294967296+rand[1]+1
+   const response=await fetch(window.telegramLoginUrl,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({idToken:await user.getIdToken(),batch:pack}),redirect:'error',signal:AbortSignal.timeout(15000)})
+   if(!response.ok||!(await response.json()).saved)throw Error()
+   if(ticket!==session||!active||before!==JSON.stringify(snapshot()))return
+   lastBatch=pack.changes;pending=queue.slice(lastBatch.length);persist();render()
+  }catch{alert(t('bot'))}
+  return
+ }
  let old=pending,prev=lastBatch;lastBatch=pack.changes;pending=queue.slice(lastBatch.length)
  try{if(!persist())throw Error()
  if(active){
@@ -411,6 +432,7 @@ try{tg?.ready();tg?.expand()}catch{}
 const inTG=!!(tg?.platform && tg.platform!=='unknown'),config=window.firebaseConfig
 const enabled=!!(config?.apiKey&&config.authDomain&&config.projectId&&config.appId)
 let F,A,auth,db,user,owner='',email='',ref,rev=0,dirty=false,busy=false,state='offline',ready=false,stopWatch,stopDevice,pairCode='',ticket=0,sequence=0,delayed=null,active=false
+const draftStore=telegramMode?localStorage:sessionStorage
 const draftKey=()=> 'planner.draft.'+owner
 function snapshot(){return {tasks,pending,lastBatch,book,lang,cur,light,month}}
 function loadView(x){
@@ -421,7 +443,8 @@ function loadView(x){
  if(/^\d{4}-\d{2}$/.test(x.month))month=x.month
  if(!sel.startsWith(month))sel=month+'-01'
 }
-function guest(){
+function guest(old=false){
+ const key='planner.offline.v2'+(old?'':suffix),fk='planner.accounts.v3'+(old?'':suffix),pk='planner.prefs.v3'+(old?'':suffix)
  const p=read(pk,{})
  return {...read(key,{tasks:[],pending:[],lastBatch:[]}),book:read(fk,{rows:[],limits:{}}),lang:Object.hasOwn(langs,p.lang)?p.lang:'ru',cur:curr.includes(p.cur)?p.cur:'EUR',light:!!p.light,month:p.month||today().slice(0,7)}
 }
@@ -430,9 +453,9 @@ function drawStatus(){
  const el=$('account');if(!el)return
  const action=(a,k)=>btn('cloud-'+a,t(k))
  el.innerHTML='<div class="flex wrap"><small role="status">'+esc(email)+(email?' · ':'')+t(state)+'</small>'+
- (user?action('out','logout'):enabled?(ready?action('in',inTG?'linkDevice':'login'):'…'):action('setup','login'))+'</div>'+
+ (telegramMode?(active?action(linked?'disconnect':'google',linked?'disconnectGoogle':'connectGoogle'):'…'):user?action('out','logout'):enabled?(ready?action('in',inTG?'linkDevice':'login'):'…'):action('setup','login'))+'</div>'+
  (pairCode?'<small>'+t('guide')+'</small><input readonly onclick="this.select()" value="'+esc(pairCode)+'">'+action('browser','browser'):'')+
- (active?'<div class="flex wrap">'+(countData(guest())?action('import','migrate'):'')+(!user.isAnonymous?action('pair','linkDevice')+action('devices','devices'):'')+'</div>':'')+
+ (active?'<div class="flex wrap">'+(countData(guest())?action('import','migrate'):'')+(telegramMode?(countData(guest(true))?action('legacy','legacyLocal'):''):!user.isAnonymous&&owner===user.uid?(!window.telegramLoginUrl?action('pair','linkDevice'):'')+action('devices','devices'):'')+'</div>':'')+
  (state==='issue'||state==='conflict'?'<div class="flex wrap">'+(state==='issue'?action('retry','retry'):'')+(active?action('reload','reloadCloud'):'')+action('full','full')+'</div>':'')
 }
 function syncState(s){state=s;drawStatus()}
@@ -440,7 +463,7 @@ function report(e){console.warn('Planner',e?.code||'sync');syncState(e?.message=
 function changeCloud(){
  if(!active)return
  dirty=true;sequence++
- try{sessionStorage.setItem(draftKey(),JSON.stringify({rev,data:snapshot()}))}catch{alert(t('fail'))}
+ try{draftStore.setItem(draftKey(),JSON.stringify({rev,data:snapshot()}))}catch{alert(t('fail'))}
  if(state!=='conflict')flush()
 }
 async function flush(){
@@ -456,8 +479,8 @@ async function flush(){
   })
   if(token!==ticket)return
   rev=base+1;dirty=n!==sequence
-  if(!dirty)sessionStorage.removeItem(draftKey())
-  else sessionStorage.setItem(draftKey(),JSON.stringify({rev,data:snapshot()}))
+  if(!dirty)draftStore.removeItem(draftKey())
+  else draftStore.setItem(draftKey(),JSON.stringify({rev,data:snapshot()}))
   syncState(dirty?'saving':'online')
  }catch(e){if(token===ticket)report(e)}
  finally{
@@ -482,10 +505,15 @@ async function connectCloud(id,address){
  const r=F.doc(db,'planners',id),s=await F.getDocFromServer(r)
  if(token!==ticket)return
  $('modal').close()
- const d=s.data(),draft=JSON.parse(sessionStorage.getItem('planner.draft.'+id)||'null')
+ const d=s.data(),storageKey='planner.draft.'+id
+ let draft=JSON.parse(draftStore.getItem(storageKey)||'null')
+ if(draft&&d&&draft.rev+1===d.rev&&JSON.stringify(draft.data)===d.payload){
+  draftStore.removeItem(storageKey)
+  draft=null
+ }
  const local=guest()
  const empty={tasks:[],pending:[],lastBatch:[],book:{rows:[],limits:{}},lang,cur,light,month}
- const take=!draft&&!d&&countData(local)&&confirm(address+'\n'+t('migrateAsk'))
+ const take=!draft&&!d&&(telegramMode||countData(local)&&confirm(address+'\n'+t('migrateAsk')))
  loadView(draft?.data||(d?JSON.parse(d.payload):take?local:empty))
  owner=id;email=address;ref=r;rev=draft?.rev??d?.rev??0;active=true;dirty=!!draft
  state=dirty&&rev!==(d?.rev||0)?'conflict':'online'
@@ -500,8 +528,67 @@ async function connectCloud(id,address){
  if(!d&&!dirty)changeCloud()
  else if(dirty)flush()
 }
+let linked=null,stopLink,stopRequest
+const requestKey=()=> 'planner.request.'+user.uid
+async function startGoogle(){
+ const code=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+ const r=F.doc(db,'linkRequests',code)
+ await F.setDoc(r,{telegram:user.uid,started:F.serverTimestamp()})
+ localStorage.setItem(requestKey(),code)
+ watchRequest(code)
+ const url=new URL('google.html',location.href)
+ url.hash=code
+ tg.openLink(url.href)
+}
+function watchRequest(code){
+ stopRequest?.()
+ const r=F.doc(db,'linkRequests',code),uid=user.uid,k=requestKey()
+ let answering=false
+ stopRequest=F.onSnapshot(r,{includeMetadataChanges:true},async snap=>{
+  if(answering||snap.metadata.fromCache||snap.metadata.hasPendingWrites||user?.uid!==uid)return
+  const d=snap.data()
+  if(!d?.google)return
+  answering=true
+  try{
+   const batch=F.writeBatch(db)
+   if(confirm(t('connectGoogle')+'? '+d.email+'\n'+t('grantGoogle')))
+    batch.set(F.doc(db,'linkedGoogle',uid),{code,google:d.google,email:d.email})
+   batch.delete(r)
+   stopRequest?.()
+   localStorage.removeItem(k)
+   await batch.commit()
+  }catch(e){report(e)}
+ },e=>{if(e.code==='permission-denied')localStorage.removeItem(k);else report(e)})
+}
+async function telegramAttach(u){
+ await connectCloud(u.uid,'Telegram')
+ if(user!==u)return
+ stopLink?.()
+ stopLink=F.onSnapshot(F.doc(db,'linkedGoogle',u.uid),snap=>{
+  linked=snap.data()||null
+  email=linked?.email||'Telegram'
+  drawStatus()
+ },report)
+ const code=localStorage.getItem(requestKey())
+ if(code&&!linked)watchRequest(code)
+}
+async function telegramLogin(){
+ const response=await fetch(window.telegramLoginUrl,{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({initData:tg.initData}),signal:AbortSignal.timeout(15000),redirect:'error'})
+ if(!response.ok)throw Error('login')
+ const {token,uid}=await response.json()
+ if(uid?.split('-').at(-1)!==String(tg.initDataUnsafe.user.id))throw Error('identity')
+ await A.signInWithCustomToken(auth,token)
+}
 async function attach(u){
- if(!u.isAnonymous)return connectCloud(u.uid,u.email)
+ if(telegramMode)return telegramAttach(u)
+ if(!u.isAnonymous){
+  if(!window.telegramLoginUrl)return connectCloud(u.uid,u.email)
+  const links=await F.getDocs(F.query(F.collection(db,'linkedGoogle'),F.where('google','==',u.uid)))
+  if(user!==u)return
+  for(const link of links.docs)if(confirm(t('approve')+' Telegram '+link.id.split('-').at(-1)+'?'))return connectCloud(link.id,u.email)
+  return connectCloud(u.uid,u.email)
+ }
  const r=F.doc(db,'devices',u.uid)
  let s=await F.getDocFromServer(r)
  if(user!==u)return
@@ -511,18 +598,20 @@ async function attach(u){
  }
  pairCode=s.data()?.owner?'':u.uid;syncState('offline')
  stopDevice?.()
- stopDevice=F.onSnapshot(r,async snap=>{
-  if(user!==u||snap.metadata.fromCache)return
+ let connecting=false
+ stopDevice=F.onSnapshot(r,{includeMetadataChanges:true},async snap=>{
+  if(user!==u||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return
   const d=snap.data()
   if(!d)return A.signOut(auth)
-  if(!d.owner||owner)return
+  if(!d.owner||owner||connecting)return
   pairCode=''
   const accepted='planner.link.'+u.uid
   if(read(accepted,'')!==d.owner){
    if(!confirm(d.email+'\n'+t('approve')))return logout()
    try{localStorage.setItem(accepted,JSON.stringify(d.owner))}catch{}
   }
-  try{await connectCloud(d.owner,d.email)}catch(e){report(e)}
+  connecting=true
+  try{await connectCloud(d.owner,d.email)}catch(e){report(e)}finally{connecting=false}
  },report)
 }
 let creating=false
@@ -536,11 +625,15 @@ async function initCloud(){
   const path='https://www.gstatic.com/firebasejs/13.5.1/firebase-'
   const [app,a,f]=await Promise.all(['app','auth','firestore'].map(k=>import(path+k+'.js')))
   A=a;F=f
-  const instance=app.initializeApp(config,inTG?'mini-'+(tg.initDataUnsafe?.user?.id||'shared'):'browser')
+  const instance=app.initializeApp(config,telegramMode?'telegram-v2-'+tg.initDataUnsafe.user.id:inTG?'mini-'+(tg.initDataUnsafe?.user?.id||'shared'):'browser')
   auth=A.getAuth(instance);db=F.getFirestore(instance)
+  if(telegramMode){
+   await A.setPersistence(auth,A.inMemoryPersistence)
+   await telegramLogin()
+  }
   if(inTG&&!tg.initDataUnsafe?.user?.id)await A.setPersistence(auth,A.browserSessionPersistence)
   A.onAuthStateChanged(auth,async u=>{
-   if(user!==undefined||u)suspend()
+   if(user!==undefined||u){stopLink?.();stopRequest?.();suspend()}
    user=u;ready=true;drawStatus()
    if(u)try{await attach(u)}catch(e){report(e)}finally{creating=false}
   })
@@ -548,6 +641,11 @@ async function initCloud(){
 }
 async function accountAction(a){
  try{
+ if(a==='google'&&telegramMode&&active&&!linked)return await startGoogle()
+ if(a==='disconnect'&&telegramMode&&linked&&confirm(t('disconnectGoogle')+'? '+linked.email)){
+  await F.deleteDoc(F.doc(db,'linkedGoogle',user.uid))
+  return
+ }
  if(a==='setup')return alert(t('noSetup'))
  if(a==='in'){
   if(inTG){creating=true;await A.signInAnonymously(auth)}
@@ -556,10 +654,10 @@ async function accountAction(a){
  if(a==='browser')tg.openLink(location.origin+location.pathname)
  if(a==='out'){
   if((dirty||busy)&&!confirm(t('discardDraft')))return
-  if(owner)sessionStorage.removeItem(draftKey())
+  if(owner)draftStore.removeItem(draftKey())
   await logout()
  }
- if(a==='pair'){
+ if(a==='pair'&&!telegramMode){
   const code=prompt(t('authorize'))?.trim();if(!code)return
   if(!/^[a-zA-Z0-9_-]{20,128}$/.test(code))return alert(t('error'))
   await F.updateDoc(F.doc(db,'devices',code),{owner,email});alert('✓ '+t('linkDevice'))
@@ -569,17 +667,18 @@ async function accountAction(a){
   if(list.empty)return alert(t('empty'))
   for(const s of list.docs)if(confirm(t('unlink')+'? …'+s.id.slice(-6)+' · '+s.data().started.toDate().toLocaleString(lang)))await F.deleteDoc(s.ref)
  }
- if(a==='import'&&active&&confirm(email+'\n'+t('migrateAsk'))){
-  const g=guest(),merge=(x=[],y=[])=>Array.from(new Map([...x,...y].map(v=>[v.id,v])).values())
+ if((a==='import'||a==='legacy')&&active&&confirm(email+'\n'+t('migrateAsk'))){
+  const g=guest(a==='legacy'),merge=(x=[],y=[])=>Array.from(new Map([...x,...y].map(v=>[v.id,v])).values())
   const existing=new Set([...tasks,...pending].map(x=>x.id))
   tasks=merge(g.tasks,tasks);pending=merge((g.pending||[]).filter(x=>!existing.has(x.id)),pending)
-  book={rows:merge(g.book.rows,book.rows),plans:merge(g.book.plans,book.plans),limits:{...g.book.limits,...book.limits}}
+  lastBatch=merge(g.lastBatch,lastBatch)
+  book={...g.book,...book,rows:merge(g.book.rows,book.rows),plans:merge(g.book.plans,book.plans),limits:{...g.book.limits,...book.limits}}
   changeCloud();render()
  }
  if(a==='full')backup(true)
  if(a==='retry'){
   if(active&&!dirty)stopWatch?.()
-  if(!auth)return location.reload()
+  if(!auth||telegramMode&&!user)return location.reload()
   if(dirty)return flush()
   if(active)await connectCloud(owner,email);else if(user)await attach(user);else syncState('offline')
  }
@@ -587,12 +686,12 @@ async function accountAction(a){
   const data=await F.getDocFromServer(ref)
   if(!data.exists())return alert(t('empty'))
   loadView(JSON.parse(data.data().payload));rev=data.data().rev;dirty=false;delayed=null
-  sessionStorage.removeItem(draftKey());state='online';render()
+  draftStore.removeItem(draftKey());state='online';render()
  }
  }catch(e){if(['pair','devices','in'].includes(a))alert(t('error')+' '+(e.code||''));else report(e)}
 }
 $('modal').addEventListener('close',()=>{if(delayed&&!busy){const d=delayed;delayed=null;accept(d)}})
-window.addEventListener('online',()=>{if(dirty)flush()})
+window.addEventListener('online',()=>{if(dirty)flush();else if(telegramMode&&!active&&!$('modal').open)location.reload()})
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
 function jumpView(work){
  const periods=[...new Set(book.rows.filter(x=>work?x.minutes:!x.minutes||x.credited).map(x=>x.date.slice(0,7)+' '+x.cur))].filter(x=>x!==month+' '+cur&&curr.includes(x.slice(8))).sort().reverse()
