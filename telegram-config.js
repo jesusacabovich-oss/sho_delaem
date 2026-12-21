@@ -1,4 +1,4 @@
-// Public HTTPS endpoint only. Leave empty until the login service is ready.
-window.telegramLoginUrl = ''
-// Optional public Mini App link, e.g. https://t.me/your_bot/app
+// Public Railway endpoint for Telegram Mini App sign-in and reminders.
+window.telegramLoginUrl = 'https://planner-production-0675f1f1.up.railway.app/telegram-login'
+// Return to Telegram manually to confirm the Google address.
 window.telegramReturnUrl = ''
