@@ -148,10 +148,14 @@ def launch_login(token):
     cloud_mode=bool(re.search(r"""window\.telegramLoginUrl\s*=\s*['"]https://[^'"]+/telegram-login['"]""",config))
     return service
 
+last_poll = 0
+
 def main():
     global TOKEN
     if os.getenv('RAILWAY_SERVICE_ID'):
-        if os.getenv('PLANNER_STANDBY')=='1':
+        standby=os.getenv('PLANNER_STANDBY')=='1'
+        if standby or not (os.getenv('FIREBASE_SERVICE_ACCOUNT_JSON') or os.getenv('GOOGLE_APPLICATION_CREDENTIALS')):
+            import threading
             from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
             class Standby(BaseHTTPRequestHandler):
                 def log_message(self, *args):
@@ -159,13 +163,18 @@ def main():
                 def do_GET(self):
                     if self.path!='/health':
                         return self.send_error(404)
-                    self.send_response(200)
+                    ready=last_poll and time.monotonic()-last_poll < 60
+                    self.send_response(200 if standby or ready else 503)
+                    self.send_header('Cache-Control','no-store')
                     self.send_header('Content-Type','application/json')
                     self.end_headers()
-                    self.wfile.write(b'{"status":"standby"}')
-            print('Standby: polling and login disabled.')
-            with ThreadingHTTPServer(('0.0.0.0',int(os.environ['PORT'])),Standby) as server:
+                    state='standby' if standby else 'polling' if ready else 'waiting'
+                    self.wfile.write(json.dumps({'status':state}).encode())
+            server=ThreadingHTTPServer(('0.0.0.0',int(os.environ['PORT'])),Standby)
+            if standby:
+                print('Standby: polling and login disabled.')
                 return server.serve_forever()
+            threading.Thread(target=server.serve_forever,daemon=True).start()
         if not os.getenv('RAILWAY_VOLUME_MOUNT_PATH') or not DATABASE.is_file():
             raise RuntimeError('Mount the volume and restore planner.db before starting the bot')
         with sqlite3.connect(DATABASE.as_uri()+'?mode=ro',uri=True) as db:
@@ -182,6 +191,7 @@ def main():
             service.wait()
 
 def run_bot(service):
+    global last_poll
     db=connect(DATABASE)
     menu_ready=False
     print('Bot running. Send /start in Telegram. Ctrl+C to stop.')
@@ -200,6 +210,7 @@ def run_bot(service):
                     print('Menu unavailable. Use /start for an inline button.')
                 menu_ready=True
             updates=api('getUpdates',offset=offset or 0,timeout=8,allowed_updates=['message'])
+            last_poll=time.monotonic()
             for u in updates:
                 try: handle(db,u.get('message',{}))
                 except urllib.error.HTTPError as e:
