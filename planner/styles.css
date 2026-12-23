@@ -331,6 +331,47 @@ form .flex label {
   min-width: 0;
   margin: 0;
 }
+.task-times input {
+  min-height: 44px;
+  padding-inline: 9px;
+  appearance: none;
+}
+.task-times input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.task-length {
+  font-size: 13px;
+  margin: 3px 0 -7px;
+}
+.task-length button {
+  flex: none;
+  min-height: 36px;
+}
+#taskDuration {
+  color: var(--blue);
+  font-weight: 600;
+}
+#taskDuration.invalid {
+  color: #ff8989;
+}
+.light #taskDuration.invalid {
+  color: #b93030;
+}
+.task-clock {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  max-width: 49%;
+}
+@media (max-width: 370px) {
+  .task-times input {
+    font-size: 14px;
+    padding-inline: 5px;
+  }
+  .task-clock {
+    font-size: 13px;
+  }
+}
 details {
   margin-top: 14px;
   color: var(--muted);

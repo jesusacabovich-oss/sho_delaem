@@ -123,6 +123,9 @@
 .share-entry + .share-entry {
   border-top: 1px solid var(--line);
 }
+.has-interval .share-entry {
+  grid-template-columns: 22px 94px minmax(0, 1fr);
+}
 .share-entry > * {
   margin: 0;
   font-size: 14px;
@@ -247,6 +250,9 @@
   gap: 10px;
   padding: 14px 0;
   border-top: 1px solid var(--line);
+}
+.plan-reader section.has-interval div {
+  grid-template-columns: 100px minmax(0, 1fr);
 }
 .plan-reader bdi {
   overflow-wrap: anywhere;

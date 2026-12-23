@@ -1,5 +1,6 @@
 import { langs, translate } from './i18n.js'
 import { dateText, rangeText, readPlanLink } from './plan-link.js'
+import { clockText } from './task-time.js'
 
 const container = document.getElementById('shared-plans')
 const language = navigator.language.split('-')[0]
@@ -28,7 +29,7 @@ async function display() {
     const range = element('p', rangeText(from, to, lang))
     container.append(header, heading, range)
     let group, previous
-    for (const [date, time, title] of entries) {
+    for (const [date, time, title, endTime] of entries) {
       if (date !== previous) {
         group = element('section')
         const day = element('h2', dateText(date, lang))
@@ -37,7 +38,8 @@ async function display() {
         previous = date
       }
       const row = element('div')
-      const clock = element('time', time)
+      if (endTime) group.classList.add('has-interval')
+      const clock = element('time', clockText(time, endTime))
       clock.dateTime = date + 'T' + time
       const label = element('bdi', title)
       row.append(clock, label)

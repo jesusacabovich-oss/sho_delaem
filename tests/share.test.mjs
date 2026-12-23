@@ -57,3 +57,29 @@ test('reader rejects modified, invalid, empty and out-of-period payloads', async
   ])
     await assert.rejects(readPlanLink(bad))
 })
+
+test('links with intervals carry only the end time in addition to the three original fields', async () => {
+  const entries = projectPlans([
+    { date: from, time: '17:00', endTime: '20:00', title: 'Встреча', note: 'Рабочая запись', id: 18 },
+    { date: from, time: '23:15', endTime: '00:35', title: 'Movie' },
+    { date: to, title: 'Walk' },
+  ])
+  assert.deepEqual(entries, [
+    [from, '17:00', 'Встреча', '20:00'],
+    [from, '23:15', 'Movie', '00:35'],
+    [to, '09:00', 'Walk'],
+  ])
+  for (const [rows, prefix] of [
+    [entries, '#2u.'],
+    [Array(12).fill(entries[0]), '#2z.'],
+  ]) {
+    const url = new URL(await planLink(base, 'ru', from, to, rows))
+    assert.ok(url.hash.startsWith(prefix))
+    assert.deepEqual((await readPlanLink(url.hash)).entries, rows)
+  }
+  for (const end of [entry[1], '25:30', '12:60', '', null, {}, '<script>']) {
+    const hash = encode(['en', from, to, [[...entry, end]]]).replace('#1', '#2')
+    await assert.rejects(readPlanLink(hash))
+  }
+  await assert.rejects(readPlanLink(encode(['en', from, to, [[...entry, '18:00']]])))
+})

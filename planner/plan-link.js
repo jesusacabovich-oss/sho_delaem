@@ -1,4 +1,5 @@
 import { langs } from './i18n.js'
+import { validTime, validInterval } from './task-time.js'
 
 // Date-only values and wall-clock times are kept exactly as displayed by the sender.
 const day = (value) => new Date(value + 'T12:00:00Z')
@@ -9,7 +10,6 @@ const validDay = (value) =>
   Number.isFinite(+day(value)) &&
   iso(day(value)) === value
 export const validPeriod = (from, to) => validDay(from) && validDay(to) && from <= to
-const validTime = (value) => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
 const maxBytes = 48 * 1024
 const maxLink = 1900
 const maxEntries = 300
@@ -27,7 +27,11 @@ export function period(anchor, preset) {
 export function projectPlans(tasks) {
   return tasks
     .filter((x) => !x.done && validDay(x.date))
-    .map(({ date, time, title }) => [date, validTime(time) ? time : '09:00', title])
+    .map(({ date, time, title, endTime }) =>
+      validInterval(time, endTime)
+        ? [date, time, title, endTime]
+        : [date, validTime(time) ? time : '09:00', title],
+    )
     .sort(([a, x], [b, y]) => a.localeCompare(b) || x.localeCompare(y))
 }
 
@@ -51,7 +55,7 @@ export function rangeText(from, to, lang) {
     : [...new Set([from, to])].map((d) => fmt.format(day(d))).join(' – ')
 }
 
-function validate(data) {
+function validate(data, version) {
   if (!Array.isArray(data) || data.length !== 4) throw Error('invalid')
   const [lang, from, to, entries] = data
   if (
@@ -64,13 +68,15 @@ function validate(data) {
   )
     throw Error('invalid')
   for (const entry of entries) {
-    if (!Array.isArray(entry) || entry.length !== 3) throw Error('invalid')
-    const [date, time, title] = entry
+    if (!Array.isArray(entry) || (entry.length !== 3 && !(version === '2' && entry.length === 4)))
+      throw Error('invalid')
+    const [date, time, title, endTime] = entry
     if (
       !validDay(date) ||
       date < from ||
       date > to ||
       !validTime(time) ||
+      (entry.length === 4 && !validInterval(time, endTime)) ||
       typeof title !== 'string' ||
       !title.trim() ||
       title.length > 120
@@ -103,10 +109,11 @@ async function transform(bytes, stream) {
 export async function planLink(base, lang, from, to, entries) {
   if (entries.length > maxEntries) throw Error('too-large')
   const data = [lang, from, to, entries]
-  validate(data)
+  const version = entries.some((entry) => entry.length === 4) ? '2' : '1'
+  validate(data, version)
   let bytes = new TextEncoder().encode(JSON.stringify(data))
   if (bytes.length > maxBytes) throw Error('too-large')
-  let format = '1u'
+  let format = 'u'
   if (
     bytes.length > 200 &&
     typeof CompressionStream !== 'undefined' &&
@@ -115,7 +122,7 @@ export async function planLink(base, lang, from, to, entries) {
     const compressed = await transform(bytes, new CompressionStream('deflate'))
     if (compressed.length < bytes.length) {
       bytes = compressed
-      format = '1z'
+      format = 'z'
     }
   }
   if (bytes.length > maxLink) throw Error('too-large')
@@ -124,18 +131,18 @@ export async function planLink(base, lang, from, to, entries) {
     .replaceAll('/', '_')
     .replace(/=+$/, '')
   const url = new URL('plans.html', base)
-  url.hash = format + '.' + payload
+  url.hash = version + format + '.' + payload
   if (url.href.length > maxLink) throw Error('too-large')
   return url.href
 }
 
 export async function readPlanLink(hash) {
-  if (hash.length > maxLink || !/^#1[uz]\.[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalid')
+  if (hash.length > maxLink || !/^#[12][uz]\.[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalid')
   const binary = atob(hash.slice(4).replaceAll('-', '+').replaceAll('_', '/'))
   let bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
-  if (hash.startsWith('#1z.')) {
+  if (hash[2] === 'z') {
     if (typeof DecompressionStream === 'undefined') throw Error('unsupported')
     bytes = await transform(bytes, new DecompressionStream('deflate'))
   }
-  return validate(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)))
+  return validate(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), hash[1])
 }

@@ -55,6 +55,7 @@ async function run(browser, telegram) {
   })
   let requests = 0,
     reminders = 0,
+    lastReminder,
     failRates = false
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
@@ -88,6 +89,7 @@ async function run(browser, telegram) {
     if (url.pathname === '/login') {
       if (route.request().postDataJSON().batch) {
         reminders++
+        lastReminder = route.request().postDataJSON().batch.changes
         return route.fulfill({ json: { saved: true } })
       }
       return route.fulfill({ json: { token: 'test', uid: 'tg-42-99' } })
@@ -113,10 +115,55 @@ async function run(browser, telegram) {
   if (telegram) {
     await page.waitForFunction(() => document.querySelector('#month')?.value === '2026-03')
     await click('new')
-    await page.fill('input[name=name]', 'Test reminder')
+    await page.fill('input[name=name]', 'Встреча с друзьями')
+    const start = page.locator('input[name=time]')
+    const end = page.locator('input[name=endTime]')
+    const preview = page.locator('#taskDuration')
+    await end.fill('17:00')
+    assert.equal(await start.evaluate((e) => e.checkValidity()), false)
+    await start.fill('17:00')
+    assert.equal(await end.evaluate((e) => e.checkValidity()), false)
+    await page.click('#entry .primary')
+    assert.ok(await page.isVisible('#entry'))
+    await end.fill('20:00')
+    await page.selectOption('select[name=rem]', '15')
+    assert.equal(await preview.innerText(), '3 ч')
+    assert.match(await page.textContent('#reminderTime'), /16:45/)
+    await page.click('#entry h2')
+    if (process.env.PREVIEW_DIR)
+      await page.screenshot({ path: path.join(process.env.PREVIEW_DIR, 'task-editor.png') })
     await page.click('#entry .primary')
     await page.waitForFunction(() => window.testDocument.rev >= 3)
     assert.equal(reminders, 1)
+    assert.equal(lastReminder[0].time, '17:00')
+    assert.equal(lastReminder[0].remind, 15)
+    assert.ok(!('endTime' in lastReminder[0]))
+    assert.equal(await page.evaluate(() => JSON.parse(window.testDocument.payload).tasks[0].endTime), '20:00')
+    assert.match(await page.innerText('#app'), /17:00–20:00/)
+    await click('nav:tasks')
+    assert.match(await page.innerText('#app'), /17:00–20:00/)
+    await click('nav:cal')
+    await click('today')
+    assert.match(await page.innerText('.agenda'), /17:00–20:00/)
+    if (process.env.PREVIEW_DIR)
+      await page.screenshot({ path: path.join(process.env.PREVIEW_DIR, 'task-calendar.png') })
+    const edit = () => page.click('[data-a^="edit:"]')
+    await edit()
+    assert.equal(await end.inputValue(), '20:00')
+    await end.fill('00:30')
+    assert.match(await preview.innerText(), /7 ч 30 мин · Следующий день/)
+    await page.click('#entry .primary')
+    await page.waitForFunction(() => JSON.parse(window.testDocument.payload).tasks[0].endTime === '00:30')
+    assert.match(await page.innerText('.agenda'), /17:00–00:30 \(\+1\)/)
+    await edit()
+    await page.click('#clearEnd')
+    assert.equal(await start.inputValue(), '17:00')
+    assert.equal(await end.inputValue(), '')
+    assert.ok(await preview.isHidden())
+    await page.click('#entry .primary')
+    await page.waitForFunction(() => !('endTime' in JSON.parse(window.testDocument.payload).tasks[0]))
+    assert.equal(await page.innerText('.task-clock'), '17:00')
+    await click('nav:overview')
     await open()
     await click('cloud-google')
     await page.waitForFunction(() => window.testLink)
@@ -128,7 +175,7 @@ async function run(browser, telegram) {
     await page.waitForFunction(() => JSON.parse(window.testDocument.payload).light)
     assert.equal(
       await page.evaluate(() => JSON.parse(window.testDocument.payload).tasks[0].title),
-      'Test reminder',
+      'Встреча с друзьями',
     )
     await page.evaluate(() => window.back())
     await page.waitForSelector('#settings', { state: 'hidden' })
@@ -215,6 +262,21 @@ async function run(browser, telegram) {
     await click('credit')
     await page.waitForFunction(() => document.querySelector('.income .value').textContent.includes('10,01'))
     assert.equal(await page.locator('input[type=file]').count(), 0)
+    await page.setViewportSize({ width: 320, height: 680 })
+    await click('nav:overview')
+    await click('new')
+    await page.fill('input[name=name]', 'Test')
+    await page.fill('input[name=time]', '09:35')
+    await page.fill('input[name=endTime]', '10:00')
+    assert.equal(await page.innerText('#taskDuration'), '25 мин')
+    assert.ok(await page.locator('#modal').evaluate((m) => m.scrollWidth <= m.clientWidth))
+    await page.click('#entry .primary')
+    await page.reload()
+    await visible('.task-clock')
+    assert.equal(await page.innerText('.task-clock'), '09:35–10:00')
+    await page.click('[data-a^="edit:"]')
+    assert.equal(await page.inputValue('input[name=endTime]'), '10:00')
+    await click('close')
   }
   assert.deepEqual(errors, [])
   await page.close()
@@ -231,7 +293,7 @@ async function run(browser, telegram) {
       await run(browser, telegram)
       console.log(
         'PASS',
-        telegram ? 'Telegram and reminder sync' : 'Settings, preferences, navigation, rates',
+        telegram ? 'Intervals, cloud sync and Telegram reminders' : 'Local intervals, settings, navigation, rates',
       )
     }
   } finally {

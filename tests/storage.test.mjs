@@ -1,6 +1,41 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { storageKeys, readDevice, saveRevision, validateSnapshot } from '../planner/storage.js'
+import { clockText, reminderChange, sameReminder } from '../planner/task-time.js'
+
+test('a task keeps a single start-based reminder when only its end changes', () => {
+  const old = {
+    id: 7,
+    title: 'Meeting',
+    note: '',
+    date: '2026-03-04',
+    time: '17:00',
+    done: false,
+    remind: 15,
+  }
+  const task = { ...old, endTime: '20:00' }
+  const check = (task) =>
+    validateSnapshot({ tasks: [task], book: { rows: [], limits: {} }, lang: 'ru', cur: 'EUR' })
+  for (const item of [old, task, { ...task, endTime: '00:30' }]) check(item)
+  assert.throws(() => check({ ...task, time: '' }))
+  assert.throws(() => check({ ...task, endTime: '24:00' }))
+  assert.throws(() => check({ ...task, endTime: old.time }))
+  assert.equal(clockText(old.time), '17:00')
+  assert.equal(clockText(task.time, task.endTime), '17:00–20:00')
+  assert.equal(clockText('23:30', '00:00'), '23:30–00:00 (+1)')
+  assert.deepEqual(reminderChange(task), old)
+  assert.equal(task.endTime, '20:00')
+  assert.ok(sameReminder(old, task))
+  assert.ok(sameReminder(task, old))
+  for (const patch of [
+    { date: '2026-03-05' },
+    { time: '16:00' },
+    { title: 'other' },
+    { remind: 0 },
+    { done: true },
+  ])
+    assert.ok(!sameReminder(old, { ...task, ...patch }))
+})
 
 test('existing settings and queues stay separated by Telegram user', () => {
   const store = new Map([

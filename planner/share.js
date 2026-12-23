@@ -1,4 +1,5 @@
 import { dateText, period, planLink, rangeText, projectPlans, validPeriod } from './plan-link.js'
+import { clockText } from './task-time.js'
 
 const icon = (path) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
@@ -92,10 +93,14 @@ export function openPlanShare({ dialog, tasks, anchor, lang, t, tg, backButton }
       ? candidates.filter(([date]) => date >= from.value && date <= to.value)
       : []
     preview.replaceChildren()
+    preview.classList.toggle(
+      'has-interval',
+      entries.some((entry) => entry[3]),
+    )
     let previous
     const rows = document.createDocumentFragment()
     for (const entry of entries) {
-      const [date, time, title] = entry
+      const [date, time, title, endTime] = entry
       if (date !== previous) {
         const header = document.createElement('h3')
         header.textContent = dateText(date, lang)
@@ -107,7 +112,9 @@ export function openPlanShare({ dialog, tasks, anchor, lang, t, tg, backButton }
       row.innerHTML = '<input type="checkbox"><time></time><span dir="auto"></span>'
       const check = row.firstElementChild
       check.checked = !excluded.has(entry)
-      row.querySelector('time').textContent = time
+      const clock = row.querySelector('time')
+      clock.dateTime = date + 'T' + time
+      clock.textContent = clockText(time, endTime)
       row.lastElementChild.textContent = title
       check.onchange = () => {
         if (check.checked) excluded.delete(entry)

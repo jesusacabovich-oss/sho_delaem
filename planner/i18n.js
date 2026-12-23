@@ -82,7 +82,12 @@ new|Новая задача|Нове завдання|New task|Nouvelle tâche
 name|Название|Назва|Title|Titre
 note|Заметки|Нотатки|Notes|Notes
 date|Дата|Дата|Date|Date
-time|Время|Час|Time|Heure
+time|Начало|Початок|Start time|Début
+endTime|Окончание|Завершення|End time|Fin
+clearEnd|Без окончания|Без завершення|Remove end time|Retirer la fin
+needStart|Укажите время начала.|Вкажіть час початку.|Enter a start time.|Indiquez l’heure de début.
+sameTime|Начало и окончание совпадают.|Початок і завершення збігаються.|Choose a different end time.|Choisissez une autre heure de fin.
+editTask|Изменить задачу|Змінити завдання|Edit task|Modifier la tâche
 rem|Напомнить|Нагадати|Remind me|Rappel
 start|В начале|На початку|At start|Au début
 before|За {0} мин|За {0} хв|{0} min before|{0} min avant

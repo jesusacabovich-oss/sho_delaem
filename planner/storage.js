@@ -1,5 +1,6 @@
 import { curr, legacy, validDate, today } from './finance.js'
 import { langs } from './i18n.js'
+import { validInterval } from './task-time.js'
 
 export function storageKeys(suffix = '') {
   return {
@@ -67,7 +68,8 @@ export function validateSnapshot(x) {
       (v) =>
         typeof v.title !== 'string' ||
         (v.date && !validDate(v.date)) ||
-        (v.time && !/^\d\d:\d\d$/.test(v.time)),
+        (v.time && !/^\d\d:\d\d$/.test(v.time)) ||
+        (v.endTime != null && v.endTime !== '' && !validInterval(v.time, v.endTime)),
     ) ||
     [...x.book.rows, ...(x.book.plans || [])].some((v) => !validDate(v.date) || !legacy.includes(v.cur))
   )

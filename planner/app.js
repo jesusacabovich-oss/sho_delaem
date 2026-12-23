@@ -1,4 +1,5 @@
 import { calendarShareButton, openPlanShare } from './share.js'
+import { clockText, reminderChange, sameReminder } from './task-time.js'
 import { read, storageKeys, readDevice, countData, validateSnapshot, saveRevision } from './storage.js'
 import { langs, translate } from './i18n.js'
 import {
@@ -27,6 +28,7 @@ let page = 'overview',
   filter = 'today',
   sel = today()
 const t = (k) => translate(lang, k)
+const taskClock = (x) => esc(clockText(x.time || (x.date ? '09:00' : ''), x.endTime))
 const moneyFormats = new Map()
 function money(amount) {
   const key = lang + cur
@@ -34,9 +36,14 @@ function money(amount) {
     moneyFormats.set(key, new Intl.NumberFormat(lang, { style: 'currency', currency: cur }))
   return moneyFormats.get(key).format(amount / 100)
 }
-const duration = (n) => Math.floor(n / 60) + ' ' + t('h') + ' ' + (n % 60) + ' ' + t('m'),
-  fmt = (d, opt = { day: 'numeric', month: 'short' }) =>
-    d ? new Date(d + 'T12:00').toLocaleDateString(lang, opt) : t('nodate')
+function duration(minutes, compact = false) {
+  const parts = []
+  if (!compact || minutes >= 60) parts.push(Math.floor(minutes / 60) + ' ' + t('h'))
+  if (!compact || minutes % 60) parts.push((minutes % 60) + ' ' + t('m'))
+  return parts.join(' ')
+}
+const fmt = (d, opt = { day: 'numeric', month: 'short' }) =>
+  d ? new Date(d + 'T12:00').toLocaleDateString(lang, opt) : t('nodate')
 function put(k, v) {
   if (active) {
     changeCloud()
@@ -58,7 +65,8 @@ function save(id) {
   pendingZone = currentZone()
   if (botState === 'botFail') botState = ''
   pending = pending.filter((x) => x.id !== id)
-  pending.push(tasks.find((x) => x.id === id) || { id, remove: true })
+  const task = tasks.find((x) => x.id === id)
+  pending.push(task ? reminderChange(task) : { id, remove: true })
   lastBatch = lastBatch.filter((x) => x.id !== id)
   persist()
 }
@@ -130,7 +138,7 @@ function calendar(ledger) {
  ${calendarShareButton(t)}</section>
  <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
  <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
- ${dayTasks.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b>${esc(x.time || (x.date ? '09:00' : ''))}</b></div>`).join('') || empty}
+ ${dayTasks.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b class="task-clock">${taskClock(x)}</b></div>`).join('') || empty}
  ${dayIncome.length ? `<div class="flex group"><b>${t('income')}</b></div>${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id, t('receive'))}</div>`).join('')}` : ''}
  <div class="flex group"><b>${t('payments')}</b>${btn('bill', '＋ ' + t('bill'))}</div>
  ${dayBills.map((x) => `<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}${x.repeat ? ' ↻' : ''}<small>${x.paid ? '✓ ' + t('paid') : t('reserve')}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid ? '' : btn('settle:' + x.id, t('mark'))}</div>`).join('') || empty}</section></div>`
@@ -159,7 +167,7 @@ function taskView() {
   return `<section><div class="flex"><div><small class="cap">${t('day')}</small><h2>${fmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</h2><small>${t('done')} · ${n} / ${day.length}</small></div><div class="ring" style="background:conic-gradient(#439cff ${pct}%,var(--ctrl) 0)"><b>${pct}%</b></div></div>
  <div class="tabs">${['today', 'all', 'done'].map((k) => btn('filter:' + k, t(k), filter === k ? 'active' : '')).join('')}</div>
 
- ${list.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small><small style="color:var(--blue)">${fmt(x.date)} ${esc(x.time || (x.date ? '09:00' : ''))}</small></button>${btn('delete:' + x.id, '×', 'remove')}</div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
+ ${list.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small><small style="color:var(--blue)">${fmt(x.date)} ${taskClock(x)}</small></button>${btn('delete:' + x.id, '×', 'remove')}</div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
  ${btn('new', '＋ ' + t('new'))}
  ${!window.telegramLoginUrl && lastBatch.length ? btn('retry', t('retry')) : ''}</section>`
 }
@@ -233,7 +241,7 @@ function summaryView({ mins, potential, income, spent }) {
   return `<div class="cols minimal"><section>
  <div class="flex"><h2>${t('today')}</h2><span class="dim">${fmt(today())}</span></div>
  ${day.length ? `<div class="flex"><small>${t('done')} · ${done} / ${day.length}</small>${day.length > 1 ? btn('fold', t(compact ? 'expand' : 'collapse') + (compact ? ' ▾' : ' ▴')) : ''}</div><div class="track"><div style="background:var(--blue);width:${(100 * done) / day.length}%"></div></div>` : ''}
- ${compact ? '' : day.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}</button><small>${esc(x.time || (x.date ? '09:00' : ''))}</small></div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
+ ${compact ? '' : day.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}</button><small class="task-clock">${taskClock(x)}</small></div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
  <div class="flex wrap">${btn('new', '＋ ' + t('new'))}</div></section>
  <section><h2 style="text-transform:capitalize">${fmt(month + '-01', { month: 'long', year: 'numeric' })}</h2>
  ${metric('hours', duration(mins), 'work')}${metric('potential', money(potential), 'work')}${metric('available', money(remaining), 'budget')}</section></div>`
@@ -429,7 +437,8 @@ function form(k, id) {
     : ''
   const num = (key, v = '', min = '0') =>
     input(key, 'number', v, 'required step="0.01" min="' + min + '" max="999999999"')
-  $('modal').innerHTML = `<form id="entry"><h2>${t(k)} ${task ? '' : '· ' + cur}</h2>
+  $('modal').innerHTML =
+    `<form id="entry"><h2>${t(task && x.id ? 'editTask' : k)} ${task ? '' : '· ' + cur}</h2>
  ${
    limit
      ? month + num('limit', book.limits[cur + month] == null ? '' : book.limits[cur + month] / 100)
@@ -440,7 +449,16 @@ function form(k, id) {
          : input(task ? 'name' : 'category', 'text', x.title, 'required maxlength="120"') +
            input('date', 'date', date, task && page !== 'cal' ? '' : 'required')) +
        (task
-         ? `<label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>${input('time', 'time', x.time)}<label>${t('rem')}<select name="rem">${opts([0, 15, 60, 1440], x.remind || 0, (n) => (n ? t('before').replace('{0}', n) : t('start')))}</select></label><small id="reminderTime" aria-live="polite"></small>`
+         ? `<div class="flex task-times">
+             ${input('time', 'time', x.time, 'aria-describedby="taskDuration"')}
+             ${input('endTime', 'time', x.endTime, 'aria-describedby="taskDuration"')}
+           </div>
+           <div class="flex task-length" hidden>
+             <small id="taskDuration" aria-live="polite"></small>
+             <button id="clearEnd" class="link" type="button">${t('clearEnd')}</button>
+           </div>
+           <label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>
+           <label>${t('rem')}<select name="rem">${opts([0, 15, 60, 1440], x.remind || 0, (n) => (n ? t('before').replace('{0}', n) : t('start')))}</select></label><small id="reminderTime" aria-live="polite"></small>`
          : shift
            ? '<label>' +
              t('type') +
@@ -474,7 +492,17 @@ function form(k, id) {
     const f = $('entry').elements
     const refresh = () => {
       const date = f.date.value,
-        time = f.time.value
+        time = f.time.value,
+        end = f.endTime.value
+      const error = !end ? '' : !time ? t('needStart') : time === end ? t('sameTime') : ''
+      f.time.setCustomValidity(!time ? error : '')
+      f.endTime.setCustomValidity(time ? error : '')
+      const info = $('taskDuration')
+      info.parentElement.hidden = !end
+      info.classList.toggle('invalid', !!error)
+      info.textContent = !end
+        ? ''
+        : error || duration(elapsed(time, end), true) + (end < time ? ' · ' + t('night') : '')
       f.rem.disabled = !date
       f.rem.options[0].textContent = !date ? t('noReminder') : time ? t('start') : '09:00'
       const due = new Date(date + 'T' + (time || '09:00'))
@@ -492,7 +520,13 @@ function form(k, id) {
             hourCycle: 'h23',
           })
     }
+    $('clearEnd').onclick = () => {
+      f.endTime.value = ''
+      refresh()
+      f.endTime.focus()
+    }
     $('entry').oninput = refresh
+    $('entry').onchange = refresh
     refresh()
   }
   if (shift) {
@@ -545,6 +579,7 @@ function form(k, id) {
         id: x.id || nextId(),
         date: f.date,
         time: f.time,
+        ...(f.endTime ? { endTime: f.endTime } : {}),
         title: name,
         note: f.note,
         remind: Number(f.rem || 0),
@@ -552,7 +587,8 @@ function form(k, id) {
       }
       folded = false
       tasks = tasks.filter((y) => y.id !== item.id).concat(item)
-      save(item.id)
+      if (sameReminder(x, item)) persist()
+      else save(item.id)
       if (page === 'cal' && item.date) {
         sel = item.date
         month = sel.slice(0, 7)
@@ -1264,10 +1300,7 @@ async function accountAction(a) {
       lastBatch = merge(g.lastBatch, lastBatch)
       if (autoBot()) {
         pendingZone = currentZone()
-        pending = merge(
-          pending,
-          g.tasks.filter((x) => !existing.has(x.id)),
-        )
+        pending = merge(pending, g.tasks.filter((x) => !existing.has(x.id)).map(reminderChange))
       }
       book = {
         ...g.book,

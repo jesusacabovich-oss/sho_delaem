@@ -22,6 +22,8 @@ const tasks = [
   note: 'Приватная заметка',
   remind: 15,
 }))
+tasks[1].endTime = '10:30'
+tasks[5].endTime = '01:00'
 const book = {
   rows: [{ name: 'Личный доход', date: '2026-03-09', id: 101, amount: 9000, cur: 'EUR' }],
   limits: {},
@@ -128,7 +130,8 @@ async function run(browser) {
   await sender.click('#share-copy')
   await sender.waitForFunction(() => window.copied)
   const link = await sender.evaluate(() => window.copied)
-  assert.ok(link.startsWith(site + 'plans.html#1'))
+  assert.ok(link.startsWith(site + 'plans.html#2'))
+  assert.equal(await sender.locator('#share-preview time').first().innerText(), '09:00–10:30')
   assert.doesNotMatch(link, /secret|not-public/)
   await sender.click('#share-send')
   await sender.click('#share-telegram')
@@ -153,6 +156,7 @@ async function run(browser) {
   await sender.click('#share-all')
   await sender.click('#share-copy')
   const escapedLink = await sender.evaluate(() => window.copied)
+  assert.ok(escapedLink.startsWith(site + 'plans.html#1'))
   await sender.click('[data-period=planWeek]')
   await sender.waitForSelector('#share-send:enabled')
   await shot(sender, 'share-preview')
@@ -207,6 +211,12 @@ async function run(browser) {
     'Концерт',
   ])
   assert.equal(await reader.locator('button,input,textarea,form').count(), 0)
+  assert.deepEqual(await reader.locator('time').allTextContents(), [
+    '09:00–10:30',
+    '10:00',
+    '18:00',
+    '20:00–01:00 (+1)',
+  ])
   assert.equal(await reader.evaluate(() => localStorage.length), 0)
   await shot(reader, 'share-recipient')
   await reader.goto(escapedLink)
