@@ -1,3 +1,4 @@
+import { calendarShareButton, openPlanShare } from './share.js'
 import { read, storageKeys, readDevice, countData, validateSnapshot, saveRevision } from './storage.js'
 import { langs, translate } from './i18n.js'
 import {
@@ -125,7 +126,8 @@ function calendar(ledger) {
   return `<div class="cols agenda"><section>
  <div class="flex"><button aria-label="${t('prev')}" data-a="prev">‹</button><h2>${fmt(sel, { month: 'long', year: 'numeric' })}</h2><button aria-label="${t('next')}" data-a="next">›</button></div>
  <div class="grid">${cells}</div>
- <div class="flex wrap legend"><small>${marker('blue')}${t('tasks')}</small><small>${marker('outflow')}${t('payments')}</small><small>${marker('inflow')}${t('income')}</small>${btn('today', t('today'))}</div></section>
+ <div class="flex wrap legend"><small>${marker('blue')}${t('tasks')}</small><small>${marker('outflow')}${t('payments')}</small><small>${marker('inflow')}${t('income')}</small>${btn('today', t('today'))}</div>
+ ${calendarShareButton(t)}</section>
  <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
  <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
  ${dayTasks.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b>${esc(x.time || (x.date ? '09:00' : ''))}</b></div>`).join('') || empty}
@@ -723,6 +725,8 @@ document.addEventListener('click', (e) => {
     id = Number(v)
 
   if (a.startsWith('cloud-')) return accountAction(a.slice(6))
+  if (a === 'share-plans')
+    return openPlanShare({ dialog: $('modal'), tasks, anchor: sel, lang, t, tg, backButton })
   if (a === 'settings') return openSettings()
   if (a === 'close-settings') return closeSettings()
   if (a === 'rates') return rates.load(true)

@@ -128,6 +128,27 @@ close|Закрыть|Закрити|Close|Fermer
 light|Светлая|Світла|Light|Clair
 dark|Тёмная|Темна|Dark|Sombre
 appearance|Интерфейс|Інтерфейс|Appearance|Affichage
+sharePlans|Поделиться планами|Поділитися планами|Share plans|Partager mes projets
+plansTitle|Планы|Плани|Plans|Programme
+planDay|День|День|Day|Jour
+planWeek|7 дней|7 днів|7 days|7 jours
+planThrough|По|По|Through|Fin incluse
+planSelected|Выбрано|Вибрано|Selected|Sélection
+planInvalid|Проверьте даты начала и конца периода.|Перевірте дати початку й кінця періоду.|Check the start and end dates.|Vérifiez les dates de début et de fin.
+planEmpty|На эти даты нет невыполненных задач. Выберите другой период.|На ці дати немає невиконаних завдань. Виберіть інший період.|No open tasks on these dates. Choose another period.|Aucune tâche en attente à ces dates. Choisissez une autre période.
+planPick|Отметьте хотя бы одну задачу.|Позначте хоча б одне завдання.|Select at least one task.|Sélectionnez au moins une tâche.
+planPrivacy|Все, у кого есть ссылка, увидят даты, время и названия выбранных задач. Копия не обновляется, отозвать её нельзя.|Усі, хто має посилання, побачать дати, час і назви вибраних завдань. Копія не оновлюється, відкликати її неможливо.|Anyone with the link can see the selected titles, dates and times. This copy won’t update and can’t be revoked.|Toute personne ayant le lien verra les titres, dates et heures sélectionnés. Cette copie est figée et ne peut pas être révoquée.
+planLarge|Ссылка слишком длинная. Снимите часть отметок или сократите период.|Посилання надто довге. Зніміть частину позначок або скоротіть період.|Link too long. Select fewer tasks or a shorter period.|Lien trop long. Sélectionnez moins de tâches ou une période plus courte.
+planReadOnly|Только просмотр|Лише перегляд|View only|Lecture seule
+planBroken|Не удалось открыть планы. Проверьте ссылку или попросите отправить её ещё раз.|Не вдалося відкрити плани. Перевірте посилання або попросіть надіслати його ще раз.|Could not open these plans. Check the link or ask the sender to share it again.|Impossible d’ouvrir ce programme. Vérifiez le lien ou demandez un nouvel envoi.
+planShare|Поделиться|Поділитися|Share|Partager
+planCopy|Скопировать ссылку|Скопіювати посилання|Copy link|Copier le lien
+planCopied|Ссылка скопирована|Посилання скопійовано|Link copied|Lien copié
+planManual|Выделите и скопируйте ссылку.|Виділіть і скопіюйте посилання.|Select and copy the link.|Sélectionnez et copiez le lien.
+planChoose|Куда отправить?|Куди надіслати?|Share via|Partager via
+planAll|Выбрать все|Вибрати всі|Select all|Tout sélectionner
+planNone|Снять все|Зняти всі|Deselect all|Tout désélectionner
+planUnavailable|Откройте ссылку в обновлённом браузере.|Відкрийте посилання в оновленому браузері.|Open the link in an up-to-date browser.|Ouvrez le lien dans un navigateur à jour.
 refresh|Обновить курсы|Оновити курси|Refresh rates|Actualiser les taux`
 const messages = Object.fromEntries(
   keys.map((lang, index) => [

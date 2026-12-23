@@ -1,0 +1,254 @@
+.calendar-share,
+.share-dialog button,
+.share-entry,
+.share-head,
+.share-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.calendar-share {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 46px;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  font-weight: 600;
+}
+.calendar-share svg,
+.share-dialog svg {
+  width: 19px;
+  height: 19px;
+}
+.share-dialog {
+  padding: 0;
+  width: min(454px, calc(100% - 24px));
+  max-height: calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  background: var(--panel);
+  overscroll-behavior: contain;
+}
+.share-head {
+  justify-content: space-between;
+  padding: 15px 18px 0 20px;
+}
+.share-head h2 {
+  font-size: 22px;
+}
+.share-dialog #share-close {
+  background: var(--ctrl);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+}
+.share-content {
+  padding: 0 20px;
+}
+.share-dialog .tabs {
+  margin: 14px 0 12px;
+}
+.share-dialog .tabs button[aria-pressed='true'] {
+  background: var(--ctrl);
+  font-weight: 600;
+  color: var(--text);
+  border-radius: 11px;
+}
+.share-dialog .tabs button {
+  color: var(--muted);
+}
+.share-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.share-dates label {
+  margin: 0;
+  min-width: 0;
+}
+.share-dates input {
+  font-size: 14px;
+  padding: 10px 8px;
+  min-height: 44px;
+  appearance: none;
+  text-align: left;
+}
+.share-dates input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.share-count {
+  margin-top: 12px;
+  min-height: 40px;
+  gap: 5px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.share-count .link {
+  min-height: 40px;
+  font-size: 13px;
+}
+#share-preview:not(:empty) {
+  max-height: 32dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 4px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+}
+#share-preview h3 {
+  margin: 0;
+  padding: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+}
+#share-preview h3:first-letter,
+.plan-reader h2:first-letter {
+  text-transform: uppercase;
+}
+.share-entry {
+  display: grid;
+  grid-template-columns: 22px 48px minmax(0, 1fr);
+  margin: 0;
+  min-height: 45px;
+  padding: 7px 0;
+  cursor: pointer;
+}
+.share-entry + .share-entry {
+  border-top: 1px solid var(--line);
+}
+.share-entry > * {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.share-entry time,
+.plan-reader time {
+  font-variant-numeric: tabular-nums;
+  color: var(--blue);
+  font-weight: 600;
+}
+.share-entry input {
+  accent-color: #1477da;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+}
+.share-entry input:not(:checked) ~ * {
+  color: var(--muted);
+}
+.share-foot {
+  padding: 10px 20px 12px;
+}
+.share-foot small {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+.share-foot button {
+  width: 100%;
+  min-height: 44px;
+}
+.share-dialog button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#share-status:not(:empty) {
+  font-size: 14px;
+  color: var(--blue);
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+#share-copy {
+  font-size: 14px;
+  margin-top: 3px;
+}
+#share-manual {
+  width: 100%;
+}
+.share-options {
+  margin: 8px 0 0;
+}
+.share-options button {
+  font-size: 14px;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 5px;
+}
+#share-telegram svg {
+  color: var(--blue);
+}
+#share-whatsapp svg {
+  color: var(--green);
+}
+@media (max-width: 370px) {
+  .share-head,
+  .share-content,
+  .share-foot {
+    padding-inline: 13px;
+  }
+  .share-head h2 {
+    font-size: 19px;
+  }
+  .share-dates {
+    gap: 6px;
+  }
+  .share-dates input {
+    font-size: 12px;
+    padding: 8px 5px;
+  }
+  .share-options button {
+    font-size: 13px;
+  }
+}
+.plan-reader main {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));
+}
+.plan-reader header {
+  margin: 0 0 28px;
+}
+.plan-reader header b {
+  font-size: 20px;
+  letter-spacing: -0.05em;
+}
+.plan-reader header small {
+  color: var(--blue);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.plan-reader p {
+  margin: 6px 0 24px;
+  color: var(--muted);
+  font-size: 17px;
+}
+.plan-reader section {
+  padding: 0 18px 6px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+}
+.plan-reader h2 {
+  font-size: 17px;
+  padding: 16px 0 12px;
+  letter-spacing: -0.025em;
+}
+.plan-reader section div {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.plan-reader bdi {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
