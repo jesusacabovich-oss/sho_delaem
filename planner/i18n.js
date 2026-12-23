@@ -72,6 +72,8 @@ left|Остаток лимита|Залишок ліміту|Budget left|Budget 
 limit|Лимит на месяц|Ліміт на місяць|Monthly limit|Plafond mensuel
 income|Доходы|Доходи|Income|Revenus
 expense|Расходы|Витрати|Expenses|Dépenses
+addIncome|Добавить доход|Додати дохід|Add income|Ajouter un revenu
+addExpense|Добавить расход|Додати витрату|Add expense|Ajouter une dépense
 balance|Баланс|Баланс|Balance|Solde
 today|Сегодня|Сьогодні|Today|Aujourd’hui
 all|Все|Усі|All|Tout

@@ -278,6 +278,92 @@ async function run(browser, telegram) {
     assert.equal(await page.inputValue('input[name=endTime]'), '10:00')
     await click('close')
   }
+  // Both entry points must work above a long history, including in a narrow WebView.
+  await click('nav:budget')
+  await page.fill('#month', '2026-03')
+  await visible('#combined h2')
+  if (telegram) {
+    await open()
+    await click('theme:dark')
+    await close()
+  }
+  const currency = telegram ? 'EUR' : 'USD'
+  assert.equal(await page.locator('.stats button').count(), 2)
+  for (const width of [320, 1280, 390]) {
+    await page.setViewportSize({ width, height: 740 })
+    for (const kind of ['income', 'expense']) {
+      const plus = page.locator('.stat.' + kind + ' button')
+      assert.equal(
+        await plus.getAttribute('aria-label'),
+        kind === 'income' ? 'Добавить доход' : 'Добавить расход',
+      )
+      assert.ok(
+        await plus.evaluate((button) => {
+          const bounds = button.getBoundingClientRect()
+          const value = button.closest('section').querySelector('.value').getBoundingClientRect()
+          const icon = button.querySelector('svg').getBoundingClientRect()
+          return (
+            bounds.width >= 44 &&
+            bounds.height >= 44 &&
+            bounds.bottom < innerHeight &&
+            icon.width > 0 &&
+            icon.bottom < value.top &&
+            button.closest('section').scrollWidth <= button.closest('section').clientWidth
+          )
+        }),
+      )
+    }
+  }
+  const readRows = () =>
+    page.evaluate(
+      (cloud) =>
+        cloud
+          ? JSON.parse(window.testDocument.payload).book.rows
+          : JSON.parse(localStorage.getItem('planner.accounts.v3')).rows,
+      telegram,
+    )
+  const before = await readRows()
+  await click('tx:income')
+  await click('close')
+  assert.deepEqual(await readRows(), before)
+  for (const [kind, name, sum] of [
+    ['income', 'Премия', '85.50'],
+    ['expense', 'Кофе', '3.25'],
+  ]) {
+    assert.equal(await page.evaluate(() => scrollY), 0)
+    await page.click('.stat.' + kind + ' button svg')
+    assert.equal(await page.inputValue('#entry select[name=type]'), kind)
+    assert.match(await page.innerText('#entry h2'), new RegExp(currency))
+    assert.match(await page.inputValue('#entry input[name=date]'), /^2026-03-/)
+    await page.fill('#entry input[name=date]', '2026-03-09')
+    await page.fill('#entry input[name=category]', name)
+    await page.fill('#entry input[name=sum]', sum)
+    await page.click('#entry .primary')
+    await page.waitForSelector('#modal', { state: 'hidden' })
+    assert.ok((await page.innerText('#app')).includes(name))
+  }
+  if (telegram)
+    await page.waitForFunction(() => JSON.parse(window.testDocument.payload).book.rows[0].name === 'Кофе')
+  const rows = await readRows()
+  assert.deepEqual(rows.slice(2), before)
+  assert.deepEqual(
+    rows.slice(0, 2).map((row) => [row.cur, row.amount]),
+    [
+      [currency, -325],
+      [currency, 8550],
+    ],
+  )
+  assert.match(await page.innerText('.stat.income .value'), telegram ? /285,50/ : /85,50/)
+  assert.match(await page.innerText('.stat.expense .value'), telegram ? /3,25/ : /63,25/)
+  assert.match(await page.innerText('.stat.balance .value'), telegram ? /282,25/ : /22,25/)
+  if (process.env.PREVIEW_DIR)
+    await page.screenshot({
+      path: path.join(process.env.PREVIEW_DIR, telegram ? 'budget-dark.png' : 'budget-light.png'),
+    })
+  if (telegram) assert.equal(reminders, 1)
+  await click('tx')
+  assert.equal(await page.inputValue('#entry select[name=type]'), 'expense')
+  await click('close')
   assert.deepEqual(errors, [])
   await page.close()
 }
@@ -293,7 +379,10 @@ async function run(browser, telegram) {
       await run(browser, telegram)
       console.log(
         'PASS',
-        telegram ? 'Intervals, cloud sync and Telegram reminders' : 'Local intervals, settings, navigation, rates',
+        'Budget quick add,',
+        telegram
+          ? 'Intervals, cloud sync and Telegram reminders'
+          : 'Local intervals, settings, navigation, rates',
       )
     }
   } finally {

@@ -385,17 +385,30 @@ summary {
   color: var(--muted);
   padding: 28px 0;
 }
-.stat {
-  position: relative;
-}
-.stat svg {
-  color: var(--blue);
-}
-.stat:nth-child(2) svg {
-  color: var(--green);
-}
-.stat:nth-child(3) svg {
+.stat.balance svg {
   color: #bc9eff;
+}
+.stat .flex {
+  gap: 4px;
+}
+.add-tx {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  margin: -11px -8px -11px 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 50%;
+}
+.stat .add-tx svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 14%, var(--panel));
+  stroke-width: 2.2;
 }
 @media (max-width: 1020px) {
   .cols {

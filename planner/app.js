@@ -76,15 +76,21 @@ const paths = {
   tasks: 'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',
   work: 'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',
   budget: 'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',
-  pay: 'M3 18l7-7 4 4 7-9M15 6h6v6',
+  plus: 'M5 12h14M12 5v14',
 }
 const icon = (k) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
 const btn = (a, s, cl = 'link') => `<button type="button" class="${cl}" data-a="${a}">${s}</button>`,
   opts = (arr, v, fn = (x) => x) =>
     arr.map((x) => `<option value="${x}" ${x === v ? 'selected' : ''}>${fn(x)}</option>`).join('')
-const stat = (k, v, i) =>
-  `<section class="stat ${k}"><div class="flex dim">${t(k)}${icon(i)}</div><div class="value">${v}</div></section>`
+function stat(key, amount) {
+  const action =
+    key === 'balance'
+      ? icon('overview')
+      : `<button type="button" class="add-tx" data-a="tx:${key}" aria-haspopup="dialog"
+        aria-label="${t(key === 'income' ? 'addIncome' : 'addExpense')}">${icon('plus')}</button>`
+  return `<section class="stat ${key}"><div class="flex dim">${t(key)}${action}</div><div class="value">${money(amount)}</div></section>`
+}
 function calendar(ledger) {
   const d = new Date(sel + 'T12:00'),
     y = d.getFullYear(),
@@ -267,10 +273,7 @@ function financeView(ledger) {
     return `<div class="cols">${history}${hours}</div>`
   }
   const budget = `<section><div class="flex wrap"><div><h2>${t('limit')}</h2><small>${limit == null ? '—' : money(limit)}</small></div>${btn('limit', t('set'))}</div><div class="track"><div style="width:${Math.min(100, (spent / (limit || 1)) * 100)}%;background:${limit != null && spent > limit ? '#ff756a' : 'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential ? btn('credit', '＋ ' + t('credit'), '') : ''}</div>${btn('tx', '＋ ' + t('tx'), 'primary full')}</section>`
-  const stats =
-    stat('income', money(income), 'pay') +
-    stat('expense', money(spent), 'budget') +
-    stat('balance', money(income - spent), 'overview')
+  const stats = stat('income', income) + stat('expense', spent) + stat('balance', income - spent)
   return `<section id="combined" aria-live="polite" hidden></section>
   <div class="stats">${stats}</div>
   <div class="cols">${history}<div class="stack">${budget}${incomeView()}${planView(ledger)}</div></div>`
@@ -395,7 +398,7 @@ function fillShift(f, r) {
   f.hours.value = Math.floor(r.minutes / 60)
   f.min.value = r.minutes % 60
 }
-function form(k, id) {
+function form(k, id, transactionType = 'expense') {
   const x = tasks.find((z) => z.id === id) || {},
     task = k === 'new',
     plan = k === 'bill' || k === 'regular',
@@ -483,7 +486,7 @@ function form(k, id) {
                : '<label>' +
                  t('type') +
                  '<select name="type">' +
-                 opts(['expense', 'income'], 'expense', t) +
+                 opts(['expense', 'income'], transactionType, t) +
                  '</select></label>' +
                  num('sum', '', '0.01'))
  }
@@ -808,7 +811,8 @@ document.addEventListener('click', (e) => {
     sel = iso(d)
     month = sel.slice(0, 7)
   }
-  if (['new', 'shift', 'limit', 'tx', 'edit', 'bill', 'regular'].includes(a))
+  if (a === 'tx') return form('tx', undefined, v)
+  if (['new', 'shift', 'limit', 'edit', 'bill', 'regular'].includes(a))
     return form(a === 'edit' ? 'new' : a, id)
   if (a === 'close') return $('modal').close()
   if (a === 'toggle') {
