@@ -1,0 +1,145 @@
+export const langs = { ru: 'Русский', uk: 'Українська', en: 'English', fr: 'Français' }
+const keys = Object.keys(langs)
+const strings = `login|Войти с Google|Увійти з Google|Sign in with Google|Connexion Google
+connectGoogle|Подключить Google|Підключити Google|Connect Google|Associer Google
+grantGoogle|Этот аккаунт получит доступ к чтению и изменению всех записей.|Цей акаунт зможе читати й змінювати всі записи.|This account can read and modify all records.|Ce compte pourra lire et modifier toutes les entrées.
+disconnectGoogle|Отключить Google|Відключити Google|Disconnect Google|Dissocier Google
+legacyLocal|Добавить прежние записи|Додати попередні записи|Add older records|Ajouter les anciennes données
+linkDevice|Подключить Telegram|Підключити Telegram|Link Telegram|Associer Telegram
+guide|Скопируйте код. Откройте планер в браузере, войдите через Google и вставьте код в «Подключить Telegram». Код действует 10 минут. Никому его не отправляйте.|Скопіюйте код. Відкрийте планер у браузері, увійдіть через Google та вставте код у «Підключити Telegram». Код діє 10 хвилин. Не надсилайте його іншим.|Copy the code. Open the planner in your browser, sign in with Google and paste it under Link Telegram. Valid for 10 minutes. Keep it private.|Copiez le code. Ouvrez le planning dans le navigateur, connectez-vous avec Google et collez le code dans Associer Telegram. Valable 10 minutes. Gardez-le secret.
+browser|Открыть в браузере|Відкрити в браузері|Open in browser|Ouvrir dans le navigateur
+authorize|Вставьте код только со своего устройства. Оно получит доступ ко всем записям и сможет менять их.|Вставте код лише зі свого пристрою. Він отримає доступ до всіх записів і зможе їх змінювати.|Paste the code from your own device only. It will be able to read and edit all records.|Collez le code de votre propre appareil uniquement. Il pourra lire et modifier toutes les données.
+approve|Открыть планер этого аккаунта на устройстве?|Відкрити планер цього акаунта на пристрої?|Open this account on this device?|Ouvrir ce compte sur cet appareil ?
+offline|На устройстве|На пристрої|On device|Sur cet appareil
+noSetup|Владелец ещё не подключил Firebase. Доступен локальный режим.|Власник ще не підключив Firebase. Доступний локальний режим.|Firebase is not configured. Local mode only.|Firebase non configuré. Mode local uniquement.
+online|Синхронизировано|Синхронізовано|Synced|Synchronisé
+saving|Сохранение…|Збереження…|Saving…|Enregistrement…
+issue|Нет подтверждения из облака. Проверьте сеть и доступ.|Немає підтвердження з хмари. Перевірте мережу та доступ.|Cloud not confirmed. Check connection and access.|Cloud non confirmé. Vérifiez la connexion et les droits.
+conflict|В облаке другая версия. При загрузке несохранённые изменения пропадут.|У хмарі інша версія. Завантаження скасує незбережені зміни.|The cloud version has changed. Reloading discards unsaved edits.|La version en ligne a changé. Le rechargement effacera les modifications locales.
+reloadCloud|Загрузить из облака|Завантажити з хмари|Reload cloud data|Recharger le cloud
+discardDraft|Отменить несохранённые изменения на этом устройстве?|Відкинути незбережені зміни на цьому пристрої?|Discard unsynced edits on this device?|Ignorer les changements locaux non synchronisés ?
+logout|Выйти|Вийти|Sign out|Déconnexion
+devices|Устройства|Пристрої|Devices|Appareils
+unlink|Отключить устройство|Від’єднати пристрій|Disconnect device|Déconnecter l’appareil
+migrate|Добавить записи с устройства|Додати записи з пристрою|Add records from this device|Ajouter les données de cet appareil
+migrateAsk|Это ваши записи? Добавить их в аккаунт? При совпадении сохранятся облачные записи. Локальная копия останется на устройстве.|Це ваші записи? Додати до акаунта? При збігу залишаться хмарні записи. Локальна копія збережеться.|Are these your records? Add them to your account? Cloud entries win on matching IDs. Local copies stay on this device.|Ces données sont-elles à vous ? Les ajouter au compte ? Les données cloud ont priorité. La copie locale sera conservée.
+jump|Записи за другие периоды|Записи за інші періоди|Other periods|Autres périodes
+monthly|Ежемесячные поступления|Щомісячні надходження|Monthly income|Revenus mensuels
+regular|Добавить поступление|Додати надходження|Add recurring income|Ajouter un revenu mensuel
+expected|Ожидается|Очікується|Expected|En attente
+received|Получено|Отримано|Received|Reçu
+receive|Подтвердить получение|Підтвердити отримання|Mark received|Confirmer la réception
+stopIncome|Остановить с этого месяца? Полученные суммы сохранятся.|Припинити з цього місяця? Отримані суми залишаться.|Stop from this month? Received amounts will remain.|Arrêter dès ce mois ? Les montants reçus seront conservés.
+first|Дата первого поступления|Дата першого надходження|First payment date|Premier versement
+potential|Потенциальный заработок|Потенційний заробіток|Potential earnings|Gains potentiels
+credit|В бюджет|У бюджет|Add to budget|Ajouter au budget
+credited|Зачислено|Зараховано|Credited|Crédité
+undo|Вернуть в потенциальный заработок?|Повернути до потенційного заробітку?|Return to potential earnings?|Reclasser en gains potentiels ?
+bill|Обязательный платёж|Обов’язковий платіж|Required payment|Paiement obligatoire
+payments|Платежи|Платежі|Payments|Paiements
+planned|Обязательные платежи|Обов’язкові платежі|Required payments|Paiements obligatoires
+prev|Предыдущий месяц|Попередній місяць|Previous month|Mois précédent
+next|Следующий месяц|Наступний місяць|Next month|Mois suivant
+reserve|К оплате|До сплати|Due|À payer
+available|После платежей|Після платежів|After bills|Après paiements
+paid|Оплачено|Сплачено|Paid|Payé
+mark|Отметить оплату|Позначити оплату|Mark paid|Marquer payé
+repeat|Каждый месяц|Щомісяця|Every month|Tous les mois
+stop|Прекратить с этого месяца|Припинити з цього місяця|Stop from this month|Arrêter dès ce mois
+erase|Убрать|Прибрати|Remove|Retirer
+stopQ|Убрать с выбранного месяца и далее? Списанные расходы останутся.|Прибрати з вибраного місяця й надалі? Сплачені витрати залишаться.|Stop from this month? Paid expenses will remain.|Arrêter dès ce mois ? Les dépenses réglées seront conservées.
+collapse|Свернуть|Згорнути|Collapse|Réduire
+expand|Развернуть|Розгорнути|Expand|Développer
+from|С|З|From|Début
+to|До|До|To|Fin
+interval|По времени|За часом|Start and end|Horaires
+manual|Вручную|Вручну|Manual|Durée
+removeBoth|Удалить обе части ночной смены и связанные доходы?|Видалити обидві частини нічної зміни та пов’язані доходи?|Delete both parts of the overnight shift and related earnings?|Supprimer les deux parties de la session et les revenus associés ?
+allBalance|Общий баланс за месяц|Загальний баланс за місяць|Combined monthly balance|Solde mensuel global
+ratesWait|Загружаем курсы…|Завантажуємо курси…|Loading rates…|Chargement des taux…
+ratesMissing|Нет курса для пересчёта|Немає курсу для перерахунку|Exchange rate unavailable|Taux indisponible
+ratesLast|Курсы валют|Курси валют|Exchange rates|Taux de change
+night|Следующий день|Наступний день|Next day|Jour suivant
+removePaid|Удалить смену и связанный доход?|Видалити зміну й відповідний дохід?|Delete shift and related income?|Supprimer la session et son revenu ?
+planner|Планер|Планер|Planner|Agenda
+overview|Обзор|Огляд|Overview|Aperçu
+tasks|Задачи|Завдання|Tasks|Tâches
+work|Работа|Робота|Work|Travail
+budget|Бюджет|Бюджет|Budget|Budget
+hours|Рабочие часы|Робочі години|Hours worked|Heures travaillées
+pay|Заработок|Заробіток|Earnings|Rémunération
+left|Остаток лимита|Залишок ліміту|Budget left|Budget restant
+limit|Лимит на месяц|Ліміт на місяць|Monthly limit|Plafond mensuel
+income|Доходы|Доходи|Income|Revenus
+expense|Расходы|Витрати|Expenses|Dépenses
+balance|Баланс|Баланс|Balance|Solde
+today|Сегодня|Сьогодні|Today|Aujourd’hui
+all|Все|Усі|All|Tout
+done|Готово|Готово|Done|Terminées
+day|Прогресс дня|Прогрес дня|Daily progress|Progression du jour
+cal|Календарь|Календар|Calendar|Calendrier
+new|Новая задача|Нове завдання|New task|Nouvelle tâche
+name|Название|Назва|Title|Titre
+note|Заметки|Нотатки|Notes|Notes
+date|Дата|Дата|Date|Date
+time|Время|Час|Time|Heure
+rem|Напомнить|Нагадати|Remind me|Rappel
+start|В начале|На початку|At start|Au début
+before|За {0} мин|За {0} хв|{0} min before|{0} min avant
+save|Сохранить|Зберегти|Save|Enregistrer
+cancel|Отмена|Скасувати|Cancel|Annuler
+del|Удалить запись?|Видалити запис?|Delete entry?|Supprimer cette entrée ?
+empty|Записей пока нет|Записів ще немає|No entries yet|Aucune entrée
+shift|Добавить смену|Додати зміну|Add shift|Ajouter une session
+rate|Ставка за час|Ставка за годину|Hourly rate|Taux horaire
+min|Минуты|Хвилини|Minutes|Minutes
+h|ч|год|h|h
+m|мин|хв|min|min
+project|Вид работы|Вид роботи|Type of work|Type de travail
+shiftPreset|Предыдущие смены|Попередні зміни|Previous shifts|Sessions précédentes
+newPreset|＋ Новый вид работы|＋ Новий вид роботи|＋ New type of work|＋ Nouveau type de travail
+history|История|Історія|History|Historique
+tx|Новая операция|Нова операція|New transaction|Nouvelle opération
+sum|Сумма|Сума|Amount|Montant
+category|Категория|Категорія|Category|Catégorie
+type|Тип|Тип|Type|Type
+set|Задать лимит|Задати ліміт|Set limit|Définir un plafond
+lang|Язык|Мова|Language|Langue
+currency|Валюта|Валюта|Currency|Devise
+theme|Тема|Тема|Theme|Thème
+month|Месяц|Місяць|Month|Mois
+send|Отправить боту|Надіслати боту|Send to bot|Envoyer au bot
+retry|Повторить отправку|Повторити надсилання|Send again|Renvoyer
+error|Проверьте данные|Перевірте дані|Check your entries|Vérifiez les données
+fail|Сохранение не удалось|Не вдалося зберегти|Save failed|Échec de l’enregistrement
+bot|Откройте через кнопку после /start в Telegram.|Відкрийте кнопкою після /start у Telegram.|Use the keyboard button after /start in Telegram.|Utilisez le bouton du clavier après /start dans Telegram.
+botWait|Изменения ещё не переданы боту|Зміни ще не передано боту|Bot update pending|Mise à jour du bot en attente
+botBusy|Обновляем напоминания…|Оновлюємо нагадування…|Updating reminders…|Mise à jour des rappels…
+botOK|Бот сохранил изменения|Бот зберіг зміни|Bot saved the changes|Modifications enregistrées par le bot
+botFail|Бот не подтвердил изменения. Повторим автоматически.|Бот не підтвердив зміни. Повторимо автоматично.|No confirmation from the bot. Retrying automatically.|Aucune confirmation du bot. Nouvel essai automatique.
+botLocal|Для напоминаний откройте планер в Telegram и добавьте записи с устройства в настройках аккаунта.|Для нагадувань відкрийте планер у Telegram і додайте записи з пристрою в налаштуваннях акаунта.|For reminders, open the planner in Telegram and add device records in account settings.|Pour les rappels, ouvrez le planning dans Telegram et ajoutez les données locales dans les réglages du compte.
+noReminder|Без даты напоминания нет|Без дати нагадування немає|No reminder without a date|Pas de rappel sans date
+defaultTime|Без времени задача назначена на 09:00|Без часу завдання призначено на 09:00|Tasks without a time default to 09:00|Sans heure, la tâche est prévue à 09:00
+more|Откройте снова для отправки остальных изменений.|Відкрийте знову для надсилання решти змін.|Reopen to send the remaining changes.|Rouvrez pour envoyer la suite.
+nodate|Без даты|Без дати|No date|Sans date
+settings|Настройки|Налаштування|Settings|Réglages
+account|Аккаунт|Акаунт|Account|Compte
+close|Закрыть|Закрити|Close|Fermer
+light|Светлая|Світла|Light|Clair
+dark|Тёмная|Темна|Dark|Sombre
+appearance|Интерфейс|Інтерфейс|Appearance|Affichage
+refresh|Обновить курсы|Оновити курси|Refresh rates|Actualiser les taux`
+const messages = Object.fromEntries(
+  keys.map((lang, index) => [
+    lang,
+    Object.fromEntries(
+      strings.split('\n').map((line) => {
+        const [key, ...values] = line.split('|')
+        return [key, values[index]]
+      }),
+    ),
+  ]),
+)
+export function translate(lang, key) {
+  return messages[lang][key]
+}

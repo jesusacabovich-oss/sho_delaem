@@ -1,0 +1,1335 @@
+import { read, storageKeys, readDevice, countData, validateSnapshot, saveRevision } from './storage.js'
+import { langs, translate } from './i18n.js'
+import {
+  curr,
+  iso,
+  today,
+  validDate,
+  elapsed,
+  wage,
+  splitShift,
+  setCredit,
+  monthlyLedger,
+  monthlyPlans,
+  combinedBalance,
+} from './finance.js'
+import { createRateStore } from './rates.js'
+import { settingsButton, settingsView, ratesView } from './settings.js'
+const $ = (i) => document.getElementById(i),
+  esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
+  tg = window.Telegram?.WebApp
+const telegramMode = !!(window.telegramLoginUrl && tg?.initData && tg.initDataUnsafe?.user?.id)
+const localKeys = storageKeys(telegramMode ? '.tg.' + tg.initDataUnsafe.user.id : '')
+const guest = (old = false) => readDevice(old ? storageKeys() : localKeys)
+let { lang, cur, light, month, tasks, pending, lastBatch, pendingZone, book } = guest()
+let page = 'overview',
+  filter = 'today',
+  sel = today()
+const t = (k) => translate(lang, k)
+const moneyFormats = new Map()
+function money(amount) {
+  const key = lang + cur
+  if (!moneyFormats.has(key))
+    moneyFormats.set(key, new Intl.NumberFormat(lang, { style: 'currency', currency: cur }))
+  return moneyFormats.get(key).format(amount / 100)
+}
+const duration = (n) => Math.floor(n / 60) + ' ' + t('h') + ' ' + (n % 60) + ' ' + t('m'),
+  fmt = (d, opt = { day: 'numeric', month: 'short' }) =>
+    d ? new Date(d + 'T12:00').toLocaleDateString(lang, opt) : t('nodate')
+function put(k, v) {
+  if (active) {
+    changeCloud()
+    return true
+  }
+  try {
+    localStorage.setItem(k, JSON.stringify(v))
+    return true
+  } catch {
+    alert(t('fail'))
+    return false
+  }
+}
+const currentZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+function persist() {
+  return put(localKeys.tasks, { tasks, pending, lastBatch, pendingZone })
+}
+function save(id) {
+  pendingZone = currentZone()
+  if (botState === 'botFail') botState = ''
+  pending = pending.filter((x) => x.id !== id)
+  pending.push(tasks.find((x) => x.id === id) || { id, remove: true })
+  lastBatch = lastBatch.filter((x) => x.id !== id)
+  persist()
+}
+const paths = {
+  cal: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h1 M12 14h1 M16 14h1 M8 17h1 M12 17h1',
+  overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  tasks: 'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',
+  work: 'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',
+  budget: 'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',
+  pay: 'M3 18l7-7 4 4 7-9M15 6h6v6',
+}
+const icon = (k) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
+const btn = (a, s, cl = 'link') => `<button type="button" class="${cl}" data-a="${a}">${s}</button>`,
+  opts = (arr, v, fn = (x) => x) =>
+    arr.map((x) => `<option value="${x}" ${x === v ? 'selected' : ''}>${fn(x)}</option>`).join('')
+const stat = (k, v, i) =>
+  `<section class="stat ${k}"><div class="flex dim">${t(k)}${icon(i)}</div><div class="value">${v}</div></section>`
+function calendar(ledger) {
+  const d = new Date(sel + 'T12:00'),
+    y = d.getFullYear(),
+    m = d.getMonth(),
+    now = today()
+  const incoming = plans(true)
+  const incomingIds = new Set(incoming.map((x) => x.id))
+  const credited = ledger.rows
+    .filter((x) => x.minutes && x.credited)
+    .map((x) => ({ ...x, due: x.date, amount: wage(x), paid: true }))
+  const receipts = incoming.concat(
+    credited,
+    book.rows
+      .filter((r) => r.amount > 0 && r.cur === cur && r.date.startsWith(month) && !incomingIds.has(r.plan))
+      .map((r) => ({ ...r, due: r.date, paid: true })),
+  )
+  const dayIncome = receipts.filter((x) => x.due === sel)
+  const bills = plans()
+  const billIds = new Set(bills.map((x) => x.id))
+  const payments = bills.concat(
+    book.rows
+      .filter((r) => r.amount < 0 && r.cur === cur && r.date.startsWith(month) && !billIds.has(r.plan))
+      .map((r) => ({ ...r, amount: -r.amount, due: r.date, paid: true })),
+  )
+  const dayTasks = tasks
+    .filter((x) => x.date === sel)
+    .sort((a, b) => (a.time || '09:00').localeCompare(b.time || '09:00'))
+  const dayBills = payments.filter((x) => x.due === sel)
+  const taskDates = new Set(tasks.map((x) => x.date))
+  const paymentDates = new Set(payments.map((x) => x.due))
+  const receiptDates = new Set(receipts.map((x) => x.due))
+  const marker = (k) => '<i class="pin ' + k + '"></i>'
+  let cells =
+    Array.from(
+      { length: 7 },
+      (_, i) =>
+        '<small>' + new Date(2024, 0, i + 1).toLocaleDateString(lang, { weekday: 'short' }) + '</small>',
+    ).join('') + '<i></i>'.repeat((new Date(y, m, 1).getDay() + 6) % 7)
+  for (let j = 1; j <= new Date(y, m + 1, 0).getDate(); j++) {
+    const dt = iso(new Date(y, m, j)),
+      a = taskDates.has(dt),
+      b = paymentDates.has(dt),
+      c = receiptDates.has(dt)
+    cells += `<button data-a="day:${dt}" class="${dt === sel ? 'pick' : ''} ${dt === now ? 'now' : ''}" aria-pressed="${dt === sel}" aria-label="${fmt(dt)}${a ? ', ' + t('tasks') : ''}${b ? ', ' + t('payments') : ''}${c ? ', ' + t('income') : ''}">${j}<span class="pins">${a ? marker('blue') : ''}${b ? marker('outflow') : ''}${c ? marker('inflow') : ''}</span></button>`
+  }
+  const empty = '<small class="nothing">' + t('empty') + '</small>'
+  return `<div class="cols agenda"><section>
+ <div class="flex"><button aria-label="${t('prev')}" data-a="prev">‹</button><h2>${fmt(sel, { month: 'long', year: 'numeric' })}</h2><button aria-label="${t('next')}" data-a="next">›</button></div>
+ <div class="grid">${cells}</div>
+ <div class="flex wrap legend"><small>${marker('blue')}${t('tasks')}</small><small>${marker('outflow')}${t('payments')}</small><small>${marker('inflow')}${t('income')}</small>${btn('today', t('today'))}</div></section>
+ <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+ <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
+ ${dayTasks.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b>${esc(x.time || (x.date ? '09:00' : ''))}</b></div>`).join('') || empty}
+ ${dayIncome.length ? `<div class="flex group"><b>${t('income')}</b></div>${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id, t('receive'))}</div>`).join('')}` : ''}
+ <div class="flex group"><b>${t('payments')}</b>${btn('bill', '＋ ' + t('bill'))}</div>
+ ${dayBills.map((x) => `<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}${x.repeat ? ' ↻' : ''}<small>${x.paid ? '✓ ' + t('paid') : t('reserve')}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid ? '' : btn('settle:' + x.id, t('mark'))}</div>`).join('') || empty}</section></div>`
+}
+let folded = false
+function taskView() {
+  const now = today()
+  let day = tasks.filter((x) => x.date === now),
+    n = day.filter((x) => x.done).length,
+    pct = Math.round((100 * n) / (day.length || 1))
+  let list = tasks
+    .filter((x) =>
+      filter === 'cal'
+        ? x.date === sel
+        : filter === 'today'
+          ? x.date === now
+          : filter === 'done'
+            ? x.done
+            : true,
+    )
+    .sort(
+      (a, b) =>
+        Number(a.done) - Number(b.done) ||
+        ((a.date || 'z') + (a.time || '09:00')).localeCompare((b.date || 'z') + (b.time || '09:00')),
+    )
+  return `<section><div class="flex"><div><small class="cap">${t('day')}</small><h2>${fmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</h2><small>${t('done')} · ${n} / ${day.length}</small></div><div class="ring" style="background:conic-gradient(#439cff ${pct}%,var(--ctrl) 0)"><b>${pct}%</b></div></div>
+ <div class="tabs">${['today', 'all', 'done'].map((k) => btn('filter:' + k, t(k), filter === k ? 'active' : '')).join('')}</div>
+
+ ${list.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small><small style="color:var(--blue)">${fmt(x.date)} ${esc(x.time || (x.date ? '09:00' : ''))}</small></button>${btn('delete:' + x.id, '×', 'remove')}</div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
+ ${btn('new', '＋ ' + t('new'))}
+ ${!window.telegramLoginUrl && lastBatch.length ? btn('retry', t('retry')) : ''}</section>`
+}
+function nextId() {
+  let n = Date.now()
+  const ids = new Set(
+    [...tasks, ...pending, ...lastBatch, ...book.rows, ...(book.plans || [])].map((x) => x.id),
+  )
+  while (ids.has(n)) n++
+  return n
+}
+function plans(incoming = false) {
+  return monthlyPlans(book, month, cur, incoming)
+}
+function planView({ income, spent }) {
+  const items = plans(),
+    reserve = items.reduce((n, x) => n + (x.paid ? 0 : x.amount), 0)
+  return `<section><h2>${t('planned')}</h2><div class="flex wrap"><small>${t('reserve')} · ${money(reserve)}</small><small>${t('available')} · ${money(income - spent - reserve)}</small></div>
+ ${items.map((x) => `<div class="row wrap"><div class="grow" style="min-width:110px">${esc(x.name)}<small>${fmt(x.due)}${x.repeat ? ' · ' + t('repeat') : ''}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b><div style="width:100%" class="flex wrap">${x.paid ? '<span class="dim">✓ ' + t('paid') + '</span>' : btn('settle:' + x.id, t('mark'))}${btn('stop:' + x.id, t(x.repeat ? 'stop' : 'erase'), 'dim')}</div></div>`).join('')}
+ <div class="flex wrap">${btn('bill', '＋ ' + t('bill'))}</div></section>`
+}
+function incomeView() {
+  const entries = plans(true),
+    due = entries.reduce((n, x) => n + (x.paid ? 0 : x.amount), 0)
+  return `<section><h2>${t('monthly')}</h2>${entries.length ? '<small>' + t('expected') + ' · ' + money(due) + '</small>' : ''}
+ ${entries.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${fmt(x.due)}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b><div class="flex wrap" style="width:100%">${x.paid ? '<span>✓ ' + t('received') + '</span>' : btn('receive:' + x.id, t('receive'))}${btn('stop:' + x.id, t('stop'), 'dim')}</div></div>`).join('')}
+ ${btn('regular', '＋ ' + t('regular'))}</section>`
+}
+function actions(a, id, vDate) {
+  if (a === 'credit')
+    for (const x of monthlyLedger(book, month, cur, page).rows)
+      if (x.minutes && !x.credited && wage(x) > 0) setCredit(x, true)
+  if (a === 'settle' || a === 'receive') {
+    const x = plans(a === 'receive').find((z) => z.id === id)
+    if (x && !x.paid)
+      book.rows.unshift({
+        cur,
+        name: x.name,
+        id: nextId(),
+        date: x.due,
+        plan: id,
+        amount: a === 'receive' ? x.amount : -x.amount,
+      })
+  }
+  if (a === 'stop') {
+    const x = book.plans.find((z) => z.id === id)
+    if (x && confirm(t(x.kind === 'regular' ? 'stopIncome' : 'stopQ'))) x.stop = month
+  }
+  if (a === 'undo' && confirm(t('undo')))
+    setCredit(
+      monthlyLedger(book, month, cur, page).rows.find((z) => z.id === id && z.date === vDate),
+      false,
+    )
+  if (a === 'remove') {
+    const row = book.rows.find((z) => z.id === id)
+    const prompt = splitShift(row).length > 1 ? 'removeBoth' : row.credited ? 'removePaid' : 'del'
+    if (confirm(t(prompt))) book.rows = book.rows.filter((z) => z.id !== id)
+  }
+  put(localKeys.book, book)
+}
+function summaryView({ mins, potential, income, spent }) {
+  const now = today()
+  const day = tasks
+    .filter((x) => x.date === now)
+    .sort((x, y) => Number(x.done) - Number(y.done) || (x.time || '09:00').localeCompare(y.time || '09:00'))
+  const done = day.filter((x) => x.done).length
+  const remaining = income - spent - plans().reduce((s, x) => s + (x.paid ? 0 : x.amount), 0)
+  const metric = (key, value, dest) =>
+    `<button class="metric" data-a="nav:${dest}"><small>${t(key)}</small><b>${value}</b></button>`
+  const compact = day.length > 1 && folded
+  return `<div class="cols minimal"><section>
+ <div class="flex"><h2>${t('today')}</h2><span class="dim">${fmt(today())}</span></div>
+ ${day.length ? `<div class="flex"><small>${t('done')} · ${done} / ${day.length}</small>${day.length > 1 ? btn('fold', t(compact ? 'expand' : 'collapse') + (compact ? ' ▾' : ' ▴')) : ''}</div><div class="track"><div style="background:var(--blue);width:${(100 * done) / day.length}%"></div></div>` : ''}
+ ${compact ? '' : day.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}</button><small>${esc(x.time || (x.date ? '09:00' : ''))}</small></div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
+ <div class="flex wrap">${btn('new', '＋ ' + t('new'))}</div></section>
+ <section><h2 style="text-transform:capitalize">${fmt(month + '-01', { month: 'long', year: 'numeric' })}</h2>
+ ${metric('hours', duration(mins), 'work')}${metric('potential', money(potential), 'work')}${metric('available', money(remaining), 'budget')}</section></div>`
+}
+function financeView(ledger) {
+  const { rows, mins, pay, potential, income, spent, limit, periods } = ledger
+  const work = page === 'work'
+  const history =
+    '<section><h2>' +
+    t('history') +
+    '</h2>' +
+    (rows
+      .filter((x) => (work ? x.minutes : !x.minutes || x.credited))
+      .map(
+        (x) =>
+          `<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work ? '· ' + money(x.rate) + ' / ' + t('h') + (x.from ? ' · ' + esc(x.from) + '–' + esc(x.to) + (x.from >= x.to ? ' (+1)' : '') : '') : ''} ${x.credited ? ' · ' + t('credited') : ''}</small></div><b style="color:${work ? 'inherit' : x.credited || x.amount > 0 ? 'var(--green)' : 'var(--red)'}">${work ? duration(x.minutes) : money(x.credited ? wage(x) : x.amount)}${work ? '<small>' + money(wage(x)) + '</small>' : ''}</b>${btn((!work && x.credited ? 'undo:' : 'remove:') + x.id + ':' + x.date, '×', 'remove')}</div>`,
+      )
+      .join('') || '<div class="empty">' + t('empty') + '</div>') +
+    jumpView(periods) +
+    '</section>'
+  if (work) {
+    const hours = `<section><div class="flex"><h2>${t('hours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift', '＋ ' + t('shift'), 'primary full')}</section>`
+    return `<div class="cols">${history}${hours}</div>`
+  }
+  const budget = `<section><div class="flex wrap"><div><h2>${t('limit')}</h2><small>${limit == null ? '—' : money(limit)}</small></div>${btn('limit', t('set'))}</div><div class="track"><div style="width:${Math.min(100, (spent / (limit || 1)) * 100)}%;background:${limit != null && spent > limit ? '#ff756a' : 'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential ? btn('credit', '＋ ' + t('credit'), '') : ''}</div>${btn('tx', '＋ ' + t('tx'), 'primary full')}</section>`
+  const stats =
+    stat('income', money(income), 'pay') +
+    stat('expense', money(spent), 'budget') +
+    stat('balance', money(income - spent), 'overview')
+  return `<section id="combined" aria-live="polite" hidden></section>
+  <div class="stats">${stats}</div>
+  <div class="cols">${history}<div class="stack">${budget}${incomeView()}${planView(ledger)}</div></div>`
+}
+
+const rates = createRateStore(refreshRateViews)
+let balances = []
+function refreshRateViews() {
+  const el = $('combined')
+  if (el && !el.hidden) {
+    const total = combinedBalance(balances, cur, rates.quotes)
+    const missing = rates.status || total === null
+    const details = balances
+      .map((x) => x.code + ' ' + (x.value / 100).toLocaleString(lang, { minimumFractionDigits: 2 }))
+      .join(' · ')
+    el.innerHTML = `<small>${t('allBalance')}</small>
+   <h2>${missing ? '—' : '≈ ' + money(total)}</h2><small>${details}</small>
+   ${missing ? '<small>' + t(rates.status || 'ratesMissing') + '</small>' : ''}`
+  }
+  if ($('settings').open) {
+    $('quotes').innerHTML = ratesView(rates, lang, t, new Set(book.rows.map((x) => x.cur)))
+    $('settings').querySelector('[data-a="rates"]').disabled = rates.status === 'ratesWait'
+  }
+}
+
+function pageView() {
+  if (page === 'tasks') return taskView()
+  const ledger = monthlyLedger(book, month, cur, page)
+  if (page === 'cal') return calendar(ledger)
+  if (page === 'overview') return summaryView(ledger)
+  balances = ledger.amounts
+  return financeView(ledger)
+}
+
+function render() {
+  document.documentElement.lang = lang
+  document.title = t('planner')
+  document.body.classList.toggle('light', light)
+  $('side').innerHTML =
+    '<h2>' +
+    t('planner') +
+    '.</h2><nav>' +
+    ['overview', 'tasks', 'cal', 'work', 'budget']
+      .map((k) => btn('nav:' + k, icon(k) + t(k), page === k ? 'active' : ''))
+      .join('') +
+    '</nav>'
+  const period =
+    page === 'tasks' || page === 'cal'
+      ? ''
+      : `<input id="month" aria-label="${t('month')}" type="month" value="${month}">`
+  $('app').innerHTML = `<header><h1>${t(page)}</h1>
+   <div class="flex tools">${period}${settingsButton(t)}</div>
+  </header>
+  <div id="sync-warning" role="status"></div>
+  ${pageView()}`
+  if ($('settings').open) renderSettings()
+  drawStatus()
+  if (page === 'budget' && balances.some((x) => x.code !== cur)) {
+    $('combined').hidden = false
+    rates.load()
+    refreshRateViews()
+  }
+}
+
+function renderSettings() {
+  const dialog = $('settings')
+  const focused = dialog.contains(document.activeElement) ? document.activeElement.id : ''
+  dialog.innerHTML = settingsView({ lang, cur, light, t })
+  if (focused) $(focused)?.focus({ preventScroll: true })
+  if (dialog.open) refreshRateViews()
+}
+
+const backButton = tg?.isVersionAtLeast?.('6.1') ? tg.BackButton : null
+function closeSettings() {
+  $('settings').close()
+}
+function openSettings() {
+  renderSettings()
+  $('settings').showModal()
+  backButton?.onClick(closeSettings)
+  backButton?.show()
+  $('settings').scrollTop = 0
+  drawStatus()
+  rates.load()
+  refreshRateViews()
+}
+$('settings').addEventListener('close', () => {
+  backButton?.offClick(closeSettings)
+  backButton?.hide()
+  $('settings').replaceChildren()
+  $('open-settings')?.focus({ preventScroll: true })
+})
+
+$('settings').addEventListener('click', (event) => {
+  if (event.target.matches('input[readonly]')) event.target.select()
+})
+
+function savePreferences() {
+  put(localKeys.preferences, { lang, cur, light, month })
+}
+
+function shiftPresets(rows, currency) {
+  const seen = new Set()
+  return rows
+    .filter((r) => r.cur === currency && r.minutes > 0 && typeof r.name === 'string' && r.name.trim())
+    .slice()
+    .sort((a, b) => b.id - a.id)
+    .filter((r) => {
+      const key = r.name.trim().toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+}
+function fillShift(f, r) {
+  f.project.value = r.name
+  f.rate.value = r.rate / 100
+  const timed = !!(r.from && r.to)
+  f.mode.value = timed ? 'interval' : 'manual'
+  f.from.value = timed ? r.from : ''
+  f.to.value = timed ? r.to : ''
+  f.hours.value = Math.floor(r.minutes / 60)
+  f.min.value = r.minutes % 60
+}
+function form(k, id) {
+  const x = tasks.find((z) => z.id === id) || {},
+    task = k === 'new',
+    plan = k === 'bill' || k === 'regular',
+    shift = k === 'shift',
+    limit = k === 'limit',
+    date = task
+      ? (x.date ?? (page === 'cal' ? sel : today()))
+      : page === 'cal'
+        ? sel
+        : month === today().slice(0, 7)
+          ? today()
+          : month + '-01'
+  const input = (key, type = 'text', v = '', a = '') =>
+    `<label>${t(k === 'regular' && key === 'date' ? 'first' : key)}<input name="${key}" type="${type}" value="${esc(v)}" ${a}></label>`
+  const presets = shift ? shiftPresets(book.rows, cur) : []
+  const presetPicker = presets.length
+    ? '<label>' +
+      t('shiftPreset') +
+      '<select id="shiftPreset"><option value="">' +
+      t('newPreset') +
+      '</option>' +
+      presets
+        .map(
+          (r, i) =>
+            '<option value="' +
+            i +
+            '">' +
+            esc(r.name) +
+            ' · ' +
+            esc(r.from && r.to ? r.from + '–' + r.to : duration(r.minutes)) +
+            ' · ' +
+            esc(money(r.rate)) +
+            '/' +
+            t('h') +
+            '</option>',
+        )
+        .join('') +
+      '</select></label>'
+    : ''
+  const num = (key, v = '', min = '0') =>
+    input(key, 'number', v, 'required step="0.01" min="' + min + '" max="999999999"')
+  $('modal').innerHTML = `<form id="entry"><h2>${t(k)} ${task ? '' : '· ' + cur}</h2>
+ ${
+   limit
+     ? month + num('limit', book.limits[cur + month] == null ? '' : book.limits[cur + month] / 100)
+     : (shift
+         ? input('date', 'date', date, 'required') +
+           presetPicker +
+           input('project', 'text', '', 'required maxlength="120"')
+         : input(task ? 'name' : 'category', 'text', x.title, 'required maxlength="120"') +
+           input('date', 'date', date, task && page !== 'cal' ? '' : 'required')) +
+       (task
+         ? `<label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>${input('time', 'time', x.time)}<label>${t('rem')}<select name="rem">${opts([0, 15, 60, 1440], x.remind || 0, (n) => (n ? t('before').replace('{0}', n) : t('start')))}</select></label><small id="reminderTime" aria-live="polite"></small>`
+         : shift
+           ? '<label>' +
+             t('type') +
+             '<select id="mode" name="mode">' +
+             opts(['interval', 'manual'], 'interval', t) +
+             '</select></label><div id="clock"><div class="flex">' +
+             input('from', 'time', '', 'required') +
+             input('to', 'time', '', 'required') +
+             '</div></div><div id="manual" hidden><div class="flex">' +
+             input('hours', 'number', 0, 'required min="0" max="24"') +
+             input('min', 'number', 0, 'required min="0" max="59"') +
+             '</div></div>' +
+             num('rate', '') +
+             '<div class="shift-preview" id="result" aria-live="polite"></div>'
+           : k === 'regular'
+             ? num('sum', '', '0.01') + '<small>' + t('repeat') + '</small>'
+             : plan
+               ? num('sum', '', '0.01') +
+                 '<label class="flex">' +
+                 t('repeat') +
+                 '<input style="width:22px;height:22px" name="repeat" type="checkbox" ></label>'
+               : '<label>' +
+                 t('type') +
+                 '<select name="type">' +
+                 opts(['expense', 'income'], 'expense', t) +
+                 '</select></label>' +
+                 num('sum', '', '0.01'))
+ }
+ <div class="flex">${btn('close', t('cancel'))}<button class="primary">${t('save')}</button></div></form>`
+  if (task) {
+    const f = $('entry').elements
+    const refresh = () => {
+      const date = f.date.value,
+        time = f.time.value
+      f.rem.disabled = !date
+      f.rem.options[0].textContent = !date ? t('noReminder') : time ? t('start') : '09:00'
+      const due = new Date(date + 'T' + (time || '09:00'))
+      due.setTime(due.getTime() - Number(f.rem.value) * 60000)
+      $('reminderTime').textContent = !date
+        ? ''
+        : (time ? '' : t('defaultTime') + ' · ') +
+          t('rem') +
+          ' · ' +
+          due.toLocaleString(lang, {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+          })
+    }
+    $('entry').oninput = refresh
+    refresh()
+  }
+  if (shift) {
+    const refresh = () => {
+      const f = $('entry').elements,
+        clock = $('mode').value === 'interval'
+      $('clock').hidden = !clock
+      $('manual').hidden = clock
+      for (const n of ['from', 'to']) f[n].disabled = !clock
+      for (const n of ['hours', 'min']) f[n].disabled = clock
+      const a = f.from.value,
+        b = f.to.value
+      const minutes = clock ? elapsed(a, b) : Number(f.hours.value) * 60 + Number(f.min.value)
+      $('result').textContent =
+        minutes > 0 && minutes <= 1440
+          ? duration(minutes) +
+            (clock && b <= a ? ' · ' + t('night') : '') +
+            (f.rate.value !== '' && Number(f.rate.value) >= 0
+              ? ' · ' + money(Math.round((minutes * Math.round(Number(f.rate.value) * 100)) / 60))
+              : '')
+          : ''
+    }
+    $('entry').oninput = refresh
+    if (presets.length)
+      $('shiftPreset').onchange = () => {
+        const f = $('entry').elements,
+          v = $('shiftPreset').value
+        if (v !== '') fillShift(f, presets[Number(v)])
+        else {
+          f.project.value = ''
+          f.rate.value = ''
+          f.mode.value = 'interval'
+          f.from.value = ''
+          f.to.value = ''
+          f.hours.value = 0
+          f.min.value = 0
+        }
+        refresh()
+      }
+    refresh()
+  }
+  $('entry').onsubmit = (e) => {
+    e.preventDefault()
+    const f = Object.fromEntries(new FormData(e.target)),
+      name = (f.name || f.project || f.category || '').trim(),
+      minutes = f.mode === 'interval' ? elapsed(f.from, f.to) : +f.hours * 60 + +f.min
+    if ((!limit && !name) || (shift && (!minutes || minutes > 1440))) return alert(t('error'))
+    if (task) {
+      const item = {
+        id: x.id || nextId(),
+        date: f.date,
+        time: f.time,
+        title: name,
+        note: f.note,
+        remind: Number(f.rem || 0),
+        done: x.done || false,
+      }
+      folded = false
+      tasks = tasks.filter((y) => y.id !== item.id).concat(item)
+      save(item.id)
+      if (page === 'cal' && item.date) {
+        sel = item.date
+        month = sel.slice(0, 7)
+      } else filter = item.date === today() ? 'today' : 'all'
+    } else {
+      if (limit) book.limits[cur + month] = Math.round(f.limit * 100)
+      else if (plan) {
+        if (page === 'cal') sel = f.date
+        month = f.date.slice(0, 7)
+        ;(book.plans ??= []).push({
+          id: nextId(),
+          cur,
+          date: f.date,
+          name,
+          amount: Math.round(f.sum * 100),
+          kind: k,
+          repeat: k === 'regular' || !!f.repeat,
+        })
+      } else {
+        month = f.date.slice(0, 7)
+        book.rows.unshift({
+          cur,
+          name,
+          id: nextId(),
+          date: f.date,
+          ...(shift
+            ? { minutes, from: f.from, to: f.to, rate: Math.round(f.rate * 100) }
+            : { amount: Math.round(f.sum * 100) * (f.type === 'expense' ? -1 : 1) }),
+        })
+      }
+      put(localKeys.book, book)
+      if (!active) savePreferences()
+    }
+    $('modal').close()
+    render()
+  }
+  $('modal').showModal()
+}
+let botSession = -1,
+  botState = '',
+  retryTimer,
+  attempts = 0
+const autoBot = () => active && window.telegramLoginUrl && /^tg-\d+-\d+$/.test(owner)
+function updateReminderSync() {
+  if (telegramMode && tg.isVersionAtLeast?.('6.2')) {
+    const guard = !!(active && (dirty || pending.length))
+    if (guard !== tg.isClosingConfirmationEnabled) {
+      if (guard) tg.enableClosingConfirmation?.()
+      else tg.disableClosingConfirmation?.()
+    }
+  }
+  if (botSession !== ticket) {
+    clearTimeout(retryTimer)
+    botSession = ticket
+    botState = ''
+    attempts = 0
+  }
+  if (!pending.length || !autoBot()) return
+  if (botState === 'botOK') botState = ''
+  if (!dirty && !busy && state === 'online' && !botState) queueMicrotask(syncBot)
+}
+function reminderStatus() {
+  if (!pending.length) return botState === 'botOK' ? '<small role="status">✓ ' + t('botOK') + '</small>' : ''
+  if (!window.telegramLoginUrl && inTG) return btn('send', t('send') + ' · ' + pending.length)
+  if (!autoBot()) return '<small>' + t(telegramMode ? 'botWait' : 'botLocal') + '</small>'
+  return (
+    '<div class="flex wrap"><small role="status">' +
+    t(botState || 'botWait') +
+    ' · ' +
+    pending.length +
+    '</small>' +
+    (botState === 'botFail' ? btn('send', t('retry')) : '') +
+    '</div>'
+  )
+}
+async function syncBot() {
+  if (!autoBot() || !pending.length || dirty || busy || state !== 'online' || botState === 'botBusy') return
+  clearTimeout(retryTimer)
+  const session = ticket,
+    revision = rev
+  botState = 'botBusy'
+  drawStatus()
+  try {
+    const rand = crypto.getRandomValues(new Uint32Array(2))
+    const batch = {
+      revision,
+      changes: pending,
+      lang,
+      tz: pendingZone || currentZone(),
+      requestId: (rand[0] & 0xfffff) * 4294967296 + rand[1] + 1,
+    }
+    const target = owner,
+      idToken = await user.getIdToken()
+    if (session !== ticket || revision !== rev || dirty) return
+    const body = JSON.stringify({ idToken, owner: target, batch })
+    const response = await fetch(window.telegramLoginUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      keepalive: new TextEncoder().encode(body).length < 60000,
+      redirect: 'error',
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!response.ok || !(await response.json()).saved) throw Error()
+    if (session !== ticket || revision !== rev || dirty || state === 'conflict') return
+    attempts = 0
+    botState = 'botOK'
+    lastBatch = []
+    pending = []
+    persist()
+  } catch {
+    if (session !== ticket || revision !== rev || dirty) return
+    botState = 'botFail'
+    retryTimer = setTimeout(
+      () => {
+        if (session === ticket && botState === 'botFail') {
+          botState = ''
+          drawStatus()
+        }
+      },
+      Math.min(60000, 3000 * 2 ** attempts++),
+    )
+  } finally {
+    if (session === ticket) {
+      if (botState === 'botBusy') botState = ''
+      drawStatus()
+    }
+  }
+}
+async function transmit(retry) {
+  if (window.telegramLoginUrl) return syncBot()
+  if (active && dirty) return alert(t(state))
+  if (!telegramMode && (!tg?.sendData || !tg.platform || tg.platform === 'unknown')) return alert(t('bot'))
+  const queue = retry ? [...lastBatch, ...pending] : pending,
+    pack = { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', lang, changes: [] }
+  for (const x of queue) {
+    pack.changes.push(x)
+    if (new TextEncoder().encode(JSON.stringify(pack)).length > 4096) {
+      pack.changes.pop()
+      break
+    }
+  }
+  if (!pack.changes.length) return alert(t('error'))
+  if (queue.length > pack.changes.length && !confirm(t('more'))) return
+  let old = pending,
+    prev = lastBatch
+  lastBatch = pack.changes
+  pending = queue.slice(lastBatch.length)
+  try {
+    if (!persist()) throw Error()
+    if (active) {
+      const token = ticket
+      while (busy && token === ticket) await new Promise((r) => setTimeout(r, 50))
+      if (token !== ticket) return
+      if (dirty) throw Error()
+    }
+    tg.sendData(JSON.stringify(pack))
+  } catch {
+    pending = old
+    lastBatch = prev
+    persist()
+    alert(t('bot'))
+  }
+  render()
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]')
+  if (!b) return
+  const [a, v] = b.dataset.a.split(':'),
+    id = Number(v)
+
+  if (a.startsWith('cloud-')) return accountAction(a.slice(6))
+  if (a === 'settings') return openSettings()
+  if (a === 'close-settings') return closeSettings()
+  if (a === 'rates') return rates.load(true)
+  if (a === 'jump') {
+    month = v.slice(0, 7)
+    cur = v.slice(8)
+    sel = month + '-01'
+    savePreferences()
+  }
+  if (a === 'nav') {
+    if (v === 'overview') filter = 'today'
+    if (v === 'cal' && sel.slice(0, 7) !== month)
+      sel = month === today().slice(0, 7) ? today() : month + '-01'
+    page = v
+    window.scrollTo(0, 0)
+  }
+  if (a === 'theme') {
+    if (light === (v === 'light')) return
+    light = v === 'light'
+    savePreferences()
+    document.body.classList.toggle('light', light)
+    for (const button of $('settings').querySelectorAll('.themes button'))
+      button.setAttribute('aria-pressed', String(button === b))
+    return
+  }
+  if (a === 'filter') {
+    filter = v
+    folded = false
+  }
+  if (a === 'today') {
+    sel = today()
+    month = sel.slice(0, 7)
+  }
+  if (a === 'day') {
+    sel = v
+    month = sel.slice(0, 7)
+    folded = false
+  }
+  if (['prev', 'next'].includes(a)) {
+    let d = new Date(sel + 'T12:00')
+    d.setDate(1)
+    d.setMonth(d.getMonth() + (a === 'prev' ? -1 : 1))
+    sel = iso(d)
+    month = sel.slice(0, 7)
+  }
+  if (['new', 'shift', 'limit', 'tx', 'edit', 'bill', 'regular'].includes(a))
+    return form(a === 'edit' ? 'new' : a, id)
+  if (a === 'close') return $('modal').close()
+  if (a === 'toggle') {
+    const x = tasks.find((z) => z.id === id)
+    x.done = !x.done
+    save(id)
+  }
+  if (a === 'delete' && confirm(t('del'))) {
+    tasks = tasks.filter((z) => z.id !== id)
+    save(id)
+  }
+  if (a === 'fold') folded = !folded
+  if (['credit', 'undo', 'receive', 'settle', 'stop', 'remove'].includes(a))
+    actions(a, id, b.dataset.a.split(':')[2])
+  if (a === 'send' || a === 'retry') return transmit(a === 'retry')
+  render()
+})
+document.addEventListener('change', (e) => {
+  const { id, value } = e.target
+  if (id === 'lang' && Object.hasOwn(langs, value)) lang = value
+  else if (id === 'cur' && curr.includes(value)) cur = value
+  else if (id === 'month') month = validDate(value + '-01') ? value : today().slice(0, 7)
+  else return
+  savePreferences()
+  render()
+})
+try {
+  tg?.ready()
+  tg?.expand()
+} catch {}
+const inTG = !!(tg?.platform && tg.platform !== 'unknown'),
+  config = window.firebaseConfig
+const enabled = !!(config?.apiKey && config.authDomain && config.projectId && config.appId)
+let F,
+  A,
+  auth,
+  db,
+  user,
+  owner = '',
+  email = '',
+  ref,
+  rev = 0,
+  dirty = false,
+  busy = false,
+  state = 'offline',
+  ready = false,
+  stopWatch,
+  stopDevice,
+  pairCode = '',
+  ticket = 0,
+  sequence = 0,
+  delayed = null,
+  active = false
+const draftStore = telegramMode ? localStorage : sessionStorage
+const draftKey = () => 'planner.draft.' + owner
+function snapshot() {
+  return {
+    tasks,
+    pending,
+    lastBatch,
+    book,
+    lang,
+    cur,
+    light,
+    month,
+    ...(pending.length && pendingZone ? { pendingZone } : {}),
+  }
+}
+function loadView(x) {
+  validateSnapshot(x)
+  ;({ tasks, pending = [], lastBatch = [], book, lang, cur, light } = x)
+  pendingZone = x.pendingZone || ''
+  if (/^\d{4}-\d{2}$/.test(x.month)) month = x.month
+  if (!sel.startsWith(month)) sel = month + '-01'
+}
+function drawStatus() {
+  // Reminder delivery and the Telegram close guard must also run with settings closed.
+  updateReminderSync()
+  const warning = state === 'issue' || state === 'conflict' ? state : botState === 'botFail' ? 'botFail' : ''
+  $('sync-warning').innerHTML = warning ? btn('settings', t(warning) + ' ›', 'link') : ''
+  if (!$('settings').open) return
+  const action = (a, k) => btn('cloud-' + a, t(k))
+  const identity = $('account-status')
+  identity.dataset.state = state
+  identity.innerHTML = (email ? '<b>' + esc(email) + '</b>' : '') + '<small>' + t(state) + '</small>'
+  const actions = []
+  if (telegramMode) {
+    if (active)
+      actions.push(action(linked ? 'disconnect' : 'google', linked ? 'disconnectGoogle' : 'connectGoogle'))
+  } else if (user) {
+    actions.push(action('out', 'logout'))
+  } else if (!enabled) {
+    actions.push('<small>' + t('noSetup') + '</small>')
+  } else if (ready) {
+    actions.push(action('in', inTG ? 'linkDevice' : 'login'))
+  }
+  if (pairCode) {
+    actions.push(
+      `<small>${t('guide')}</small><input readonly aria-label="${t('linkDevice')}" value="${esc(pairCode)}">`,
+      action('browser', 'browser'),
+    )
+  }
+  if (active) {
+    if (countData(guest())) actions.push(action('migrate', 'migrate'))
+    if (telegramMode) {
+      if (countData(guest(true))) actions.push(action('legacy', 'legacyLocal'))
+    } else if (!user.isAnonymous && owner === user.uid) {
+      if (!window.telegramLoginUrl) actions.push(action('pair', 'linkDevice'))
+      actions.push(action('devices', 'devices'))
+    }
+  }
+  if (state === 'issue') actions.push(action('retry', 'retry'))
+  if (active && (state === 'issue' || state === 'conflict')) actions.push(action('reload', 'reloadCloud'))
+  const markup = actions.join('')
+  if ($('account').innerHTML !== markup) $('account').innerHTML = markup
+  $('reminders').innerHTML = reminderStatus()
+}
+function syncState(s) {
+  state = s
+  drawStatus()
+}
+function report(e) {
+  console.warn('Planner', e?.code || 'sync')
+  syncState(e?.message === 'conflict' ? 'conflict' : 'issue')
+}
+function changeCloud() {
+  if (!active) return
+  dirty = true
+  sequence++
+  try {
+    draftStore.setItem(draftKey(), JSON.stringify({ rev, data: snapshot() }))
+  } catch {
+    alert(t('fail'))
+  }
+  if (state !== 'conflict') flush()
+}
+async function flush() {
+  if (!active || !dirty || busy || state === 'conflict') return
+  busy = true
+  syncState('saving')
+  const token = ticket,
+    n = sequence,
+    base = rev,
+    r = ref,
+    payload = JSON.stringify(snapshot())
+  try {
+    await saveRevision(F, db, r, base, payload)
+    if (token !== ticket) return
+    rev = base + 1
+    dirty = n !== sequence
+    if (!dirty) draftStore.removeItem(draftKey())
+    else draftStore.setItem(draftKey(), JSON.stringify({ rev, data: snapshot() }))
+    syncState(dirty ? 'saving' : 'online')
+  } catch (e) {
+    if (token === ticket) report(e)
+  } finally {
+    if (token === ticket) {
+      busy = false
+      if (delayed && !$('modal').open) {
+        const d = delayed
+        delayed = null
+        accept(d)
+      }
+      if (dirty && state === 'saving') flush()
+      else drawStatus()
+    }
+  }
+}
+function accept(d) {
+  if (!d || d.rev <= rev) return
+  if (busy || $('modal').open) {
+    delayed = d
+    return
+  }
+  if (dirty) return syncState('conflict')
+  try {
+    loadView(JSON.parse(d.payload))
+    rev = d.rev
+    state = 'online'
+    render()
+  } catch (e) {
+    report(e)
+  }
+}
+function suspend() {
+  ticket++
+  stopWatch?.()
+  stopDevice?.()
+  stopWatch = stopDevice = null
+  owner = email = pairCode = ''
+  active = busy = dirty = false
+  delayed = null
+  rev = 0
+  $('modal').close()
+  loadView(guest())
+  page = 'overview'
+  state = 'offline'
+  render()
+}
+async function connectCloud(id, address) {
+  const token = ++ticket
+  syncState('saving')
+  const r = F.doc(db, 'planners', id),
+    s = await F.getDocFromServer(r)
+  if (token !== ticket) return
+  $('modal').close()
+  const d = s.data(),
+    storageKey = 'planner.draft.' + id
+  let draft = JSON.parse(draftStore.getItem(storageKey) || 'null')
+  if (draft && d && draft.rev + 1 === d.rev && JSON.stringify(draft.data) === d.payload) {
+    draftStore.removeItem(storageKey)
+    draft = null
+  }
+  const local = !draft && !d ? guest() : null
+  const empty = {
+    tasks: [],
+    pending: [],
+    lastBatch: [],
+    book: { rows: [], limits: {} },
+    lang,
+    cur,
+    light,
+    month,
+  }
+  const take = local && (telegramMode || (countData(local) && confirm(address + '\n' + t('migrateAsk'))))
+  loadView(draft?.data || (d ? JSON.parse(d.payload) : take ? local : empty))
+  owner = id
+  email = address
+  ref = r
+  rev = draft?.rev ?? d?.rev ?? 0
+  active = true
+  dirty = !!draft
+  state = dirty && rev !== (d?.rev || 0) ? 'conflict' : 'online'
+  stopWatch?.()
+  stopWatch = F.onSnapshot(
+    r,
+    { includeMetadataChanges: true },
+    (snap) => {
+      if (token !== ticket || snap.metadata.hasPendingWrites) return
+      if (snap.metadata.fromCache) {
+        if (state === 'online') syncState('issue')
+        return
+      }
+      accept(snap.data())
+      if (!dirty && state === 'issue' && snap.data()?.rev === rev) syncState('online')
+    },
+    (e) => {
+      if (token === ticket) {
+        suspend()
+        report(e)
+      }
+    },
+  )
+  render()
+  if (!d && !dirty) changeCloud()
+  else if (dirty) flush()
+}
+let linked = null,
+  stopLink,
+  stopRequest
+const requestKey = () => 'planner.request.' + user.uid
+async function startGoogle() {
+  const code = Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) =>
+    v.toString(16).padStart(2, '0'),
+  ).join('')
+  const r = F.doc(db, 'linkRequests', code)
+  await F.setDoc(r, { telegram: user.uid, started: F.serverTimestamp() })
+  localStorage.setItem(requestKey(), code)
+  watchRequest(code)
+  const url = new URL('google.html', location.href)
+  url.hash = code
+  tg.openLink(url.href)
+}
+function watchRequest(code) {
+  stopRequest?.()
+  const r = F.doc(db, 'linkRequests', code),
+    uid = user.uid,
+    k = requestKey()
+  let answering = false
+  stopRequest = F.onSnapshot(
+    r,
+    { includeMetadataChanges: true },
+    async (snap) => {
+      if (answering || snap.metadata.fromCache || snap.metadata.hasPendingWrites || user?.uid !== uid) return
+      const d = snap.data()
+      if (!d?.google) return
+      answering = true
+      try {
+        const batch = F.writeBatch(db)
+        if (confirm(t('connectGoogle') + '? ' + d.email + '\n' + t('grantGoogle')))
+          batch.set(F.doc(db, 'linkedGoogle', uid), { code, google: d.google, email: d.email })
+        batch.delete(r)
+        stopRequest?.()
+        localStorage.removeItem(k)
+        await batch.commit()
+      } catch (e) {
+        report(e)
+      }
+    },
+    (e) => {
+      if (e.code === 'permission-denied') localStorage.removeItem(k)
+      else report(e)
+    },
+  )
+}
+async function telegramAttach(u) {
+  await connectCloud(u.uid, 'Telegram')
+  if (user !== u) return
+  stopLink?.()
+  stopLink = F.onSnapshot(
+    F.doc(db, 'linkedGoogle', u.uid),
+    (snap) => {
+      linked = snap.data() || null
+      email = linked?.email || 'Telegram'
+      drawStatus()
+    },
+    report,
+  )
+  const code = localStorage.getItem(requestKey())
+  if (code && !linked) watchRequest(code)
+}
+async function telegramLogin() {
+  const response = await fetch(window.telegramLoginUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData: tg.initData }),
+    signal: AbortSignal.timeout(15000),
+    redirect: 'error',
+  })
+  if (!response.ok) throw Error('login')
+  const { token, uid } = await response.json()
+  if (uid?.split('-').at(-1) !== String(tg.initDataUnsafe.user.id)) throw Error('identity')
+  await A.signInWithCustomToken(auth, token)
+}
+async function attach(u) {
+  if (telegramMode) return telegramAttach(u)
+  if (!u.isAnonymous) {
+    if (!window.telegramLoginUrl) return connectCloud(u.uid, u.email)
+    const links = await F.getDocs(F.query(F.collection(db, 'linkedGoogle'), F.where('google', '==', u.uid)))
+    if (user !== u) return
+    for (const link of links.docs)
+      if (confirm(t('approve') + ' Telegram ' + link.id.split('-').at(-1) + '?'))
+        return connectCloud(link.id, u.email)
+    return connectCloud(u.uid, u.email)
+  }
+  const r = F.doc(db, 'devices', u.uid)
+  let s = await F.getDocFromServer(r)
+  if (user !== u) return
+  if (!s.exists()) {
+    if (!creating) return logout()
+    await F.setDoc(r, { started: F.serverTimestamp() })
+  }
+  pairCode = s.data()?.owner ? '' : u.uid
+  syncState('offline')
+  stopDevice?.()
+  let connecting = false
+  stopDevice = F.onSnapshot(
+    r,
+    { includeMetadataChanges: true },
+    async (snap) => {
+      if (user !== u || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return
+      const d = snap.data()
+      if (!d) return A.signOut(auth)
+      if (!d.owner || owner || connecting) return
+      pairCode = ''
+      const accepted = 'planner.link.' + u.uid
+      if (read(accepted, '') !== d.owner) {
+        if (!confirm(d.email + '\n' + t('approve'))) return logout()
+        try {
+          localStorage.setItem(accepted, JSON.stringify(d.owner))
+        } catch {}
+      }
+      connecting = true
+      try {
+        await connectCloud(d.owner, d.email)
+      } catch (e) {
+        report(e)
+      } finally {
+        connecting = false
+      }
+    },
+    report,
+  )
+}
+let creating = false
+async function logout() {
+  if (user?.isAnonymous) {
+    stopDevice?.()
+    await F.deleteDoc(F.doc(db, 'devices', user.uid)).catch(() => {})
+  }
+  await A.signOut(auth)
+}
+async function initCloud() {
+  if (!enabled) return
+  try {
+    const path = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-'
+    const [app, a, f] = await Promise.all(['app', 'auth', 'firestore'].map((k) => import(path + k + '.js')))
+    A = a
+    F = f
+    const instance = app.initializeApp(
+      config,
+      telegramMode
+        ? 'telegram-v2-' + tg.initDataUnsafe.user.id
+        : inTG
+          ? 'mini-' + (tg.initDataUnsafe?.user?.id || 'shared')
+          : 'browser',
+    )
+    auth = A.getAuth(instance)
+    db = F.getFirestore(instance)
+    if (telegramMode) {
+      await A.setPersistence(auth, A.inMemoryPersistence)
+      await telegramLogin()
+    }
+    if (inTG && !tg.initDataUnsafe?.user?.id) await A.setPersistence(auth, A.browserSessionPersistence)
+    A.onAuthStateChanged(auth, async (u) => {
+      if (user !== undefined || u) {
+        stopLink?.()
+        stopRequest?.()
+        suspend()
+      }
+      user = u
+      ready = true
+      drawStatus()
+      if (u)
+        try {
+          await attach(u)
+        } catch (e) {
+          report(e)
+        } finally {
+          creating = false
+        }
+    })
+  } catch (e) {
+    report(e)
+  }
+}
+async function accountAction(a) {
+  try {
+    if (a === 'google' && telegramMode && active && !linked) return await startGoogle()
+    if (
+      a === 'disconnect' &&
+      telegramMode &&
+      linked &&
+      confirm(t('disconnectGoogle') + '? ' + linked.email)
+    ) {
+      await F.deleteDoc(F.doc(db, 'linkedGoogle', user.uid))
+      return
+    }
+    if (a === 'setup') return alert(t('noSetup'))
+    if (a === 'in') {
+      if (inTG) {
+        creating = true
+        await A.signInAnonymously(auth)
+      } else await A.signInWithPopup(auth, new A.GoogleAuthProvider())
+    }
+    if (a === 'browser') tg.openLink(location.origin + location.pathname)
+    if (a === 'out') {
+      if ((dirty || busy) && !confirm(t('discardDraft'))) return
+      if (owner) draftStore.removeItem(draftKey())
+      await logout()
+    }
+    if (a === 'pair' && !telegramMode) {
+      const code = prompt(t('authorize'))?.trim()
+      if (!code) return
+      if (!/^[a-zA-Z0-9_-]{20,128}$/.test(code)) return alert(t('error'))
+      await F.updateDoc(F.doc(db, 'devices', code), { owner, email })
+      alert('✓ ' + t('linkDevice'))
+    }
+    if (a === 'devices') {
+      const list = await F.getDocs(F.query(F.collection(db, 'devices'), F.where('owner', '==', owner)))
+      if (list.empty) return alert(t('empty'))
+      for (const s of list.docs)
+        if (
+          confirm(
+            t('unlink') + '? …' + s.id.slice(-6) + ' · ' + s.data().started.toDate().toLocaleString(lang),
+          )
+        )
+          await F.deleteDoc(s.ref)
+    }
+    if ((a === 'migrate' || a === 'legacy') && active && confirm(email + '\n' + t('migrateAsk'))) {
+      const g = guest(a === 'legacy'),
+        merge = (x = [], y = []) => Array.from(new Map([...x, ...y].map((v) => [v.id, v])).values())
+      const existing = new Set([...tasks, ...pending].map((x) => x.id))
+      tasks = merge(g.tasks, tasks)
+      pending = merge(
+        (g.pending || []).filter((x) => !existing.has(x.id)),
+        pending,
+      )
+      lastBatch = merge(g.lastBatch, lastBatch)
+      if (autoBot()) {
+        pendingZone = currentZone()
+        pending = merge(
+          pending,
+          g.tasks.filter((x) => !existing.has(x.id)),
+        )
+      }
+      book = {
+        ...g.book,
+        ...book,
+        rows: merge(g.book.rows, book.rows),
+        plans: merge(g.book.plans, book.plans),
+        limits: { ...g.book.limits, ...book.limits },
+      }
+      changeCloud()
+      render()
+    }
+    if (a === 'retry') {
+      if (active && !dirty) stopWatch?.()
+      if (!auth || (telegramMode && !user)) return location.reload()
+      if (dirty) return flush()
+      if (active) await connectCloud(owner, email)
+      else if (user) await attach(user)
+      else syncState('offline')
+    }
+    if (a === 'reload' && !busy && confirm(t('discardDraft'))) {
+      const data = await F.getDocFromServer(ref)
+      if (!data.exists()) return alert(t('empty'))
+      loadView(JSON.parse(data.data().payload))
+      rev = data.data().rev
+      dirty = false
+      delayed = null
+      draftStore.removeItem(draftKey())
+      state = 'online'
+      render()
+    }
+  } catch (e) {
+    if (['pair', 'devices', 'in'].includes(a)) alert(t('error') + ' ' + (e.code || ''))
+    else report(e)
+  }
+}
+$('modal').addEventListener('close', () => {
+  if (delayed && !busy) {
+    const d = delayed
+    delayed = null
+    accept(d)
+  }
+})
+window.addEventListener('online', () => {
+  if (rates.status === 'ratesMissing' && ($('settings').open || $('combined')?.hidden === false))
+    rates.load(true)
+  if (dirty) flush()
+  else if (autoBot()) syncBot()
+  else if (telegramMode && !active && !$('modal').open) location.reload()
+})
+window.addEventListener('beforeunload', (e) => {
+  if (dirty || (autoBot() && pending.length)) {
+    e.preventDefault()
+    e.returnValue = ''
+  }
+})
+function jumpView(periods) {
+  return periods.length
+    ? '<details><summary>' +
+        t('jump') +
+        ' · ' +
+        periods.length +
+        '</summary><div class="flex wrap">' +
+        periods.map((x) => btn('jump:' + esc(x), esc(x))).join('') +
+        '</div></details>'
+    : ''
+}
+
+render()
+initCloud()
