@@ -713,17 +713,27 @@ body.light {
   --green: #087638;
 }
 .shift-pin {
-  background: #ad87ff;
+  color: #ad87ff;
+  background: currentColor;
 }
 .light .shift-pin,
 .agenda .pick .shift-pin {
-  background: #7844c8;
+  color: #7844c8;
 }
 .light .agenda .pick .shift-pin {
-  background: #ceafff;
+  color: #ceafff;
+}
+.shift-pin.planned-pin {
+  background: transparent;
+  border: 1.25px solid currentColor;
 }
 .agenda .pins {
-  gap: 2px;
+  align-items: center;
+  gap: min(2px, 4%);
+}
+.agenda .pins .pin {
+  height: auto;
+  aspect-ratio: 1;
 }
 .absence-pin,
 .rotation-key .absence-key::before {

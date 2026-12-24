@@ -163,7 +163,9 @@ advance|Аванс|Аванс|Advance|Acompte
 payDatesHint|Обе даты необязательны. Отметки появятся в календаре. Доход в бюджет вы вносите сами.|Обидві дати необов’язкові. Позначки з’являться в календарі. Дохід у бюджет ви вносите самі.|Both dates are optional. They appear in the calendar. Record income in your budget separately.|Les deux dates sont facultatives. Elles figurent dans le calendrier. Enregistrez les revenus séparément dans le budget.
 clearPayday|Убрать дату|Прибрати дату|Clear date|Effacer la date
 byRotation|По графику|За графіком|Scheduled|Prévu
-scheduledHours|В плане на месяц|У плані на місяць|Unrecorded this month|Prévu ce mois-ci
+scheduledHours|Осталось по графику|Залишилося за графіком|Scheduled hours remaining|Heures restantes au planning
+plannedShift|Запланированная смена|Запланована зміна|Scheduled shift|Poste prévu
+recordedShift|Учтённая смена|Врахована зміна|Logged shift|Poste enregistré
 recordShift|Учесть смену|Врахувати зміну|Log shift|Enregistrer
 plannedHint|Для учёта часов и заработка нажмите «Учесть смену» в календаре.|Для обліку годин і заробітку натисніть «Врахувати зміну» в календарі.|Use “Log shift” in the calendar to record hours and earnings.|Appuyez sur « Enregistrer » dans le calendrier pour comptabiliser les heures et les gains.
 shifts|Смены|Зміни|Shifts|Postes

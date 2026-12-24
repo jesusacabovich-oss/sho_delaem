@@ -1,6 +1,7 @@
 // Run with Node and Playwright installed. All HTTP requests are intercepted.
 const { chromium } = require('playwright')
 const { seriesData, checkSeries } = require('./check-series.cjs')
+const { pinData, checkShiftPins } = require('./check-shift-pins.cjs')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const root = path.join(__dirname, '..')
@@ -36,6 +37,12 @@ const firebaseStub = {
  const docSnap=()=>({data:()=>window.testDocument,exists:()=>true})
  export const getDocFromServer=async()=>docSnap()
  export function onSnapshot(path,...args) {
+  if(path.startsWith("planners/")){
+   window.testRemote=doc=>{
+    window.testDocument=doc
+    args[1]({...docSnap(),metadata:{hasPendingWrites:false,fromCache:false}})
+   }
+  }
   if(path.startsWith("linkedGoogle/")){
    window.testLinked=account=>args[0]({data:()=>account})
    window.testLinked(null)
@@ -46,7 +53,7 @@ const firebaseStub = {
  export const serverTimestamp=()=>123,setDoc=async()=>{}
  `,
 }
-async function run(browser, telegram, series = false) {
+async function run(browser, telegram, scenario) {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
   page.setDefaultTimeout(4000)
   const errors = []
@@ -99,16 +106,17 @@ async function run(browser, telegram, series = false) {
       return route.fulfill({ path: path.join(root, url.pathname) })
     return route.abort()
   })
-  if (series) await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'))
+  if (scenario) await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'))
   await page.addInitScript(
     (data) => {
       window.testDocument = { rev: 1, payload: JSON.stringify(data) }
       if (!localStorage.length) {
         localStorage.setItem('planner.accounts.v3', JSON.stringify(data.book))
+        if (data.tasks.length) localStorage.setItem('planner.offline.v2', JSON.stringify({ tasks: data.tasks }))
         localStorage.setItem('planner.prefs.v3', JSON.stringify({ month: data.month }))
       }
     },
-    series ? { ...snapshot, month: '2026-12', book: seriesData, light: !telegram } : snapshot,
+    scenario ? { ...snapshot, month: '2026-12', ...scenario.data } : snapshot,
   )
   await page.goto(origin + 'planner.html')
   const click = (a) => page.click('[data-a="' + a + '"]')
@@ -117,8 +125,8 @@ async function run(browser, telegram, series = false) {
   const visible = (selector) => page.waitForSelector(selector)
   await visible('#open-settings')
   assert.equal(requests, 0)
-  if (series) {
-    await checkSeries(page, telegram)
+  if (scenario) {
+    await scenario.check(page, telegram)
     assert.deepEqual(errors, [])
     await page.close()
     return
@@ -420,7 +428,9 @@ async function run(browser, telegram, series = false) {
   })
   try {
     for (const telegram of [false, true]) {
-      await run(browser, telegram, true)
+      await run(browser, telegram, { data: pinData(telegram), check: checkShiftPins })
+      console.log('PASS Shift markers and remaining hours', telegram ? 'cloud stub' : 'local')
+      await run(browser, telegram, { data: { book: seriesData, light: !telegram }, check: checkSeries })
       console.log('PASS Recurring cancellations', telegram ? 'cloud stub' : 'local')
       await run(browser, telegram)
       console.log(

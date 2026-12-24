@@ -13,7 +13,7 @@ import {
   validateSnapshot,
   saveRevision,
 } from './storage.js?v=work2'
-import { langs, translate } from './i18n.js?v=work2'
+import { langs, translate } from './i18n.js?v=shifts4'
 import {
   curr,
   iso,
@@ -112,7 +112,8 @@ function calendar(ledger) {
   const incoming = plans(true)
   const received = new Set(incoming.map((x) => x.payment))
   const { shifts: planned, absences, paydays } = monthSchedule(book, month, cur)
-  const shifts = ledger.rows.filter((x) => x.minutes > 0).concat(planned)
+  const recorded = ledger.rows.filter((x) => x.minutes > 0)
+  const shifts = recorded.concat(planned)
   const restDay = book.rotations?.some((r) => r.cur === cur && dayType(r, sel) === 'rest')
   const dayShifts = shifts
     .filter((x) => x.date === sel)
@@ -142,12 +143,17 @@ function calendar(ledger) {
   const dayBills = payments.filter((x) => x.due === sel)
   const categories = [
     ['blue', 'tasks', new Set(tasks.map((x) => x.date))],
-    ['shift-pin', 'shifts', new Set(shifts.map((x) => x.date))],
+    // Both shift states can occur on one date, but share a single legend entry.
+    ['shift-pin planned-pin', 'plannedShift', new Set(planned.map((x) => x.date)), null],
+    ['shift-pin', 'recordedShift', new Set(recorded.map((x) => x.date)), 'shifts'],
     ['outflow', 'payments', new Set(payments.map((x) => x.due))],
     ['inflow', 'income', new Set([...receipts, ...paydays].map((x) => x.due))],
   ]
   if (absences.length) categories.push(['absence-pin', 'absences', new Set(absences.map((x) => x.date))])
   const marker = (k) => '<i class="pin ' + k + '"></i>'
+  const legend = categories
+    .map(([color, key, , caption = key]) => (caption ? `<small>${marker(color)}${t(caption)}</small>` : ''))
+    .join('')
   let cells =
     Array.from(
       { length: 7 },
@@ -164,7 +170,7 @@ function calendar(ledger) {
   return `<div class="cols agenda"><section>
  <div class="flex"><button aria-label="${t('prev')}" data-a="prev">‹</button><h2>${fmt(sel, { month: 'long', year: 'numeric' })}</h2><button aria-label="${t('next')}" data-a="next">›</button></div>
  <div class="grid">${cells}</div>
- <div class="flex wrap legend">${categories.map(([color, key]) => `<small>${marker(color)}${t(key)}</small>`).join('')}</div>
+ <div class="flex wrap legend">${legend}</div>
  ${calendarShareButton(t)}</section>
  <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
  <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
