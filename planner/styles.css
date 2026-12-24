@@ -725,6 +725,21 @@ body.light {
 .agenda .pins {
   gap: 2px;
 }
+.absence-pin,
+.rotation-key .absence-key::before {
+  background: #e9a23c;
+}
+.light .absence-pin,
+.light .rotation-key .absence-key::before,
+.agenda .pick .absence-pin {
+  background: #b8610e;
+}
+.light .agenda .pick .absence-pin {
+  background: #f7af47;
+}
+.calendar-payday .grow {
+  color: var(--green);
+}
 .calendar-shift b {
   font-size: 14px;
 }
@@ -1130,9 +1145,73 @@ body:has(dialog[open]) {
 .planned-shift .grow small:last-child {
   color: var(--blue);
 }
-.planned-shift button {
+.planned-shift .shift-actions {
+  display: grid;
+  justify-items: end;
+  max-width: 52%;
+}
+.shift-actions button {
+  min-height: 40px;
+  text-align: right;
   font-size: 14px;
-  max-width: 46%;
+}
+.shift-actions button:last-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+.absence-open {
+  width: 100%;
+  margin: 8px 0;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 10%, var(--panel));
+}
+#absence-form button:disabled {
+  opacity: 0.45;
+}
+.payday-list {
+  display: flex;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+}
+.payday-list .link {
+  color: var(--green);
+  font-size: 13px;
+}
+.pay-fields {
+  border-block: 1px solid var(--line);
+  padding: 2px 0;
+  margin-bottom: 12px;
+}
+.pay-fields summary {
+  padding: 10px 0;
+  color: var(--blue);
+  font-size: 14px;
+}
+.rotation-dialog .pay-fields .flex {
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+.pay-field {
+  flex: 1;
+  min-width: 0;
+}
+.pay-repeat {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 7px;
+}
+.rotation-dialog .pay-repeat input {
+  width: 18px;
+  flex: none;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--blue);
+}
+.pay-field .link {
+  font-size: 13px;
+  padding: 6px 0;
 }
 .rotation-dialog {
   padding: 18px 20px;
@@ -1171,13 +1250,16 @@ body:has(dialog[open]) {
   font-size: 12px;
   margin: 6px 0;
 }
-.rotation-key span:nth-child(-n + 2)::before {
+.rotation-key span:nth-child(-n + 2)::before,
+.rotation-key .absence-key::before {
   content: '';
   display: inline-block;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   margin-right: 5px;
+}
+.rotation-key span:nth-child(2)::before {
   background: var(--muted);
 }
 .rotation-key span:first-child::before {
@@ -1200,6 +1282,15 @@ body:has(dialog[open]) {
 .rotation-grid .work {
   color: var(--blue);
   background: color-mix(in srgb, var(--blue) 14%, var(--panel));
+}
+.rotation-grid .off,
+.rotation-grid .sick {
+  color: #f3b64c;
+  background: color-mix(in srgb, #e9a23c 12%, var(--panel));
+}
+.light .rotation-grid .off,
+.light .rotation-grid .sick {
+  color: #974d07;
 }
 .rotation-grid time small {
   color: inherit;

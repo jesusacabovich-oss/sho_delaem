@@ -1,8 +1,8 @@
 import { curr, legacy, validDate, today } from './finance.js'
-import { langs } from './i18n.js'
+import { langs } from './i18n.js?v=work2'
 import { validInterval } from './task-time.js'
-import { schedule } from './recurrence.js'
-import { validRotation } from './rotations.js'
+import { schedule } from './recurrence.js?v=work2'
+import { validRotation } from './rotations.js?v=work2'
 
 export function storageKeys(suffix = '') {
   return {

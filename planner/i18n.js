@@ -103,7 +103,8 @@ overview|Обзор|Огляд|Overview|Aperçu
 tasks|Задачи|Завдання|Tasks|Tâches
 work|Работа|Робота|Work|Travail
 budget|Бюджет|Бюджет|Budget|Budget
-hours|Рабочие часы|Робочі години|Hours worked|Heures travaillées
+hours|Часы|Години|Hours|Heures
+workedHours|Отработанные часы|Відпрацьовані години|Hours worked|Heures travaillées
 pay|Заработок|Заробіток|Earnings|Rémunération
 left|Остаток лимита|Залишок ліміту|Budget left|Budget restant
 limit|Лимит на месяц|Ліміт на місяць|Monthly limit|Plafond mensuel
@@ -148,6 +149,19 @@ rotationStart|Первая смена|Перша зміна|First shift|Premier 
 rotationEnd|Последняя (необяз.)|Остання (необов.)|Until (optional)|Fin (facultative)
 defaultShift|Смена|Зміна|Shift|Poste
 dayOff|Выходной по графику|Вихідний за графіком|Scheduled day off|Jour de repos prévu
+absenceTitle|Выходной или больничный|Вихідний або лікарняний|Day off or sick leave|Repos ou arrêt maladie
+absences|Отсутствия|Відсутність|Time off|Absences
+off|Выходной|Вихідний|Day off|Jour de repos
+sick|Больничный|Лікарняний|Sick leave|Arrêt maladie
+restoreShift|Вернуть смену|Повернути зміну|Restore shift|Rétablir le poste
+absenceHint|Изменится только выбранная смена. Остальной график останется прежним.|Зміниться лише обрана зміна. Решта графіка залишиться без змін.|Only this shift will change. The rest of the schedule stays the same.|Seul ce poste changera. Le reste du planning restera inchangé.
+notScheduled|На эту дату нет смены. Выберите рабочий день.|На цю дату немає зміни. Виберіть робочий день.|No shift on this date. Choose a workday.|Aucun poste à cette date. Choisissez un jour travaillé.
+alreadyWorked|Смена уже учтена. Выберите другую дату.|Зміну вже враховано. Виберіть іншу дату.|This shift has already been logged. Choose another date.|Ce poste a déjà été enregistré. Choisissez une autre date.
+payDates|Даты зарплаты и аванса|Дати зарплати й авансу|Salary and advance dates|Dates de salaire et d’acompte
+salary|Зарплата|Зарплата|Salary|Salaire
+advance|Аванс|Аванс|Advance|Acompte
+payDatesHint|Обе даты необязательны. Отметки появятся в календаре. Доход в бюджет вы вносите сами.|Обидві дати необов’язкові. Позначки з’являться в календарі. Дохід у бюджет ви вносите самі.|Both dates are optional. They appear in the calendar. Record income in your budget separately.|Les deux dates sont facultatives. Elles figurent dans le calendrier. Enregistrez les revenus séparément dans le budget.
+clearPayday|Убрать дату|Прибрати дату|Clear date|Effacer la date
 byRotation|По графику|За графіком|Scheduled|Prévu
 scheduledHours|В плане на месяц|У плані на місяць|Unrecorded this month|Prévu ce mois-ci
 recordShift|Учесть смену|Врахувати зміну|Log shift|Enregistrer

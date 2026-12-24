@@ -1,12 +1,19 @@
-import { changeSchedule, schedule, upcomingSeries } from './recurrence.js'
+import { changeSchedule, schedule, upcomingSeries } from './recurrence.js?v=work2'
 import { openSeries, seriesButton } from './series.js'
-import { dayType, plannedShifts, shiftFor, validRotation } from './rotations.js'
-import { openRotation, rotationPanel } from './rotation-form.js'
+import { changeAbsence, dayType, monthSchedule, shiftFor, validRotation } from './rotations.js?v=work2'
+import { openAbsence, openRotation, rotationPanel } from './rotation-form.js?v=work2'
 import { frequencyLabel, scheduleFields, wireSchedule } from './schedule-form.js'
 import { calendarShareButton, openPlanShare } from './share.js'
 import { clockText, reminderChange, sameReminder } from './task-time.js'
-import { read, storageKeys, readDevice, countData, validateSnapshot, saveRevision } from './storage.js'
-import { langs, translate } from './i18n.js'
+import {
+  read,
+  storageKeys,
+  readDevice,
+  countData,
+  validateSnapshot,
+  saveRevision,
+} from './storage.js?v=work2'
+import { langs, translate } from './i18n.js?v=work2'
 import {
   curr,
   iso,
@@ -104,11 +111,14 @@ function calendar(ledger) {
     now = today()
   const incoming = plans(true)
   const received = new Set(incoming.map((x) => x.payment))
-  const shifts = ledger.rows.filter((x) => x.minutes > 0).concat(plannedShifts(book, month, cur))
+  const { shifts: planned, absences, paydays } = monthSchedule(book, month, cur)
+  const shifts = ledger.rows.filter((x) => x.minutes > 0).concat(planned)
   const restDay = book.rotations?.some((r) => r.cur === cur && dayType(r, sel) === 'rest')
   const dayShifts = shifts
     .filter((x) => x.date === sel)
     .sort((a, b) => (a.from || '99:99').localeCompare(b.from || '99:99'))
+  const dayAbsences = absences.filter((x) => x.date === sel)
+  const dayPaydays = paydays.filter((x) => x.due === sel)
   const credited = shifts
     .filter((x) => x.credited)
     .map((x) => ({ ...x, due: x.date, amount: wage(x), paid: true }))
@@ -134,8 +144,9 @@ function calendar(ledger) {
     ['blue', 'tasks', new Set(tasks.map((x) => x.date))],
     ['shift-pin', 'shifts', new Set(shifts.map((x) => x.date))],
     ['outflow', 'payments', new Set(payments.map((x) => x.due))],
-    ['inflow', 'income', new Set(receipts.map((x) => x.due))],
+    ['inflow', 'income', new Set([...receipts, ...paydays].map((x) => x.due))],
   ]
+  if (absences.length) categories.push(['absence-pin', 'absences', new Set(absences.map((x) => x.date))])
   const marker = (k) => '<i class="pin ' + k + '"></i>'
   let cells =
     Array.from(
@@ -164,13 +175,16 @@ function calendar(ledger) {
      .map((x) => {
        const hours = x.from && x.to ? esc(x.from) + '–' + esc(x.to) + ' · ' : ''
        if (x.planned)
-         return `<div class="row calendar-shift planned-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small><small>${t('byRotation')}</small></div>${btn('record-shift:' + x.rotationId + ':' + x.startDate, t('recordShift'))}</div>`
+         return `<div class="row calendar-shift planned-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small><small>${t('byRotation')}</small></div><div class="shift-actions">${btn('record-shift:' + x.rotationId + ':' + x.startDate, t('recordShift'))}${btn('absence:' + x.rotationId + ':' + x.startDate, t('absenceTitle'))}</div></div>`
        return `<div class="row calendar-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small></div><b>${x.credited ? '✓ ' + t('credited') : money(wage(x))}</b></div>`
      })
-     .join('') || (restDay ? '<small class="nothing">' + t('dayOff') + '</small>' : empty)
+     .join('') ||
+   (dayAbsences.length ? '' : restDay ? '<small class="nothing">' + t('dayOff') + '</small>' : empty)
  }
+ ${dayAbsences.map((x) => `<div class="row calendar-absence"><div class="grow">${t(x.type)}<small>${esc(x.name)}</small></div>${btn('absence:' + x.rotationId + ':' + x.date, t('editRotation'))}</div>`).join('')}
  <div class="flex group"><b>${t('income')}</b>${btn('regular', '＋ ' + t('regular'))}</div>
- ${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id + ':' + x.due, t('receive'))}</div>`).join('') || empty}
+ ${dayPaydays.map((x) => `<div class="row calendar-payday"><div class="grow">${t(x.kind)}<small>${esc(x.name)} · ${t('byRotation')}</small></div></div>`).join('')}
+ ${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id + ':' + x.due, t('receive'))}</div>`).join('') || (dayPaydays.length ? '' : empty)}
  <div class="flex group"><b>${t('payments')}</b>${btn('bill', '＋ ' + t('bill'))}</div>
  ${dayBills.map((x) => `<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}<small>${x.paid ? '✓ ' + t('paid') : t('reserve')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid ? '' : btn('settle:' + x.id + ':' + x.due, t('mark'))}</div>`).join('') || empty}</section></div>`
 }
@@ -366,7 +380,7 @@ function summaryView({ mins, potential, income, spent }) {
  ${compact ? '' : day.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}</button><small class="task-clock">${taskClock(x)}</small></div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
  <div class="flex wrap">${btn('new', '＋ ' + t('new'))}</div></section>
  <section><h2 style="text-transform:capitalize">${fmt(month + '-01', { month: 'long', year: 'numeric' })}</h2>
- ${metric('hours', duration(mins), 'work')}${metric('potential', money(potential), 'work')}${metric('available', money(remaining), 'budget')}</section></div>`
+ ${metric('workedHours', duration(mins), 'work')}${metric('potential', money(potential), 'work')}${metric('available', money(remaining), 'budget')}</section></div>`
 }
 function financeView(ledger) {
   const { rows, mins, pay, potential, income, spent, limit, periods } = ledger
@@ -385,7 +399,7 @@ function financeView(ledger) {
     jumpView(periods) +
     '</section>'
   if (work) {
-    const hours = `<section><div class="flex"><h2>${t('hours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift', '＋ ' + t('shift'), 'primary full')}</section>`
+    const hours = `<section><div class="flex"><h2>${t('workedHours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift', '＋ ' + t('shift'), 'primary full')}</section>`
     return (
       rotationPanel({ book, month, cur, t, fmt, btn, esc, duration }) +
       `<div class="cols">${history}${hours}</div>`
@@ -528,6 +542,27 @@ function rotationAction(action, id, date) {
   const rotations = book.rotations || []
   const current = rotations.find((r) => r.id === id && r.cur === cur)
   if (Number.isSafeInteger(id) && !current) return
+  if (action === 'absence') {
+    if (!current || !validDate(date)) return
+    return openAbsence({
+      dialog: $('modal'),
+      rule: current,
+      date,
+      rows: book.rows,
+      t,
+      esc,
+      backButton,
+      save(day, type) {
+        if (!rotationReady()) return false
+        const change = changeAbsence(current, day, type, book.rows)
+        if (!change) return false
+        const updated = rotations.map((r) => (r === current ? change : r))
+        if (!saveBook({ ...book, rotations: updated }, day)) return false
+        render()
+        return true
+      },
+    })
+  }
   if (action === 'record-shift') {
     if (!current) return
     const planned = shiftFor(current, date, book.rows)
@@ -978,7 +1013,7 @@ document.addEventListener('click', (e) => {
     window.scrollTo(0, 0)
     return render()
   }
-  if (['rotation', 'stop-rotation', 'record-shift'].includes(a))
+  if (['rotation', 'stop-rotation', 'record-shift', 'absence'].includes(a))
     return rotationAction(a, id, b.dataset.a.split(':')[2])
   if (a === 'share-plans')
     return openPlanShare({ dialog: $('modal'), tasks, anchor: sel, lang, t, tg, backButton })
