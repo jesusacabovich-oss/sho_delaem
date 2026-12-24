@@ -121,6 +121,7 @@ save|Сохранить|Зберегти|Save|Enregistrer
 cancel|Отмена|Скасувати|Cancel|Annuler
 del|Удалить запись?|Видалити запис?|Delete entry?|Supprimer cette entrée ?
 empty|Записей пока нет|Записів ще немає|No entries yet|Aucune entrée
+shifts|Смены|Зміни|Shifts|Postes
 shift|Добавить смену|Додати зміну|Add shift|Ajouter une session
 rate|Ставка за час|Ставка за годину|Hourly rate|Taux horaire
 min|Минуты|Хвилини|Minutes|Minutes

@@ -101,8 +101,12 @@ function calendar(ledger) {
     now = today()
   const incoming = plans(true)
   const received = new Set(incoming.map((x) => x.payment))
-  const credited = ledger.rows
-    .filter((x) => x.minutes && x.credited)
+  const shifts = ledger.rows.filter((x) => x.minutes > 0)
+  const dayShifts = shifts
+    .filter((x) => x.date === sel)
+    .sort((a, b) => (a.from || '99:99').localeCompare(b.from || '99:99'))
+  const credited = shifts
+    .filter((x) => x.credited)
     .map((x) => ({ ...x, due: x.date, amount: wage(x), paid: true }))
   const receipts = incoming.concat(
     credited,
@@ -122,9 +126,12 @@ function calendar(ledger) {
     .filter((x) => x.date === sel)
     .sort((a, b) => (a.time || '09:00').localeCompare(b.time || '09:00'))
   const dayBills = payments.filter((x) => x.due === sel)
-  const taskDates = new Set(tasks.map((x) => x.date))
-  const paymentDates = new Set(payments.map((x) => x.due))
-  const receiptDates = new Set(receipts.map((x) => x.due))
+  const categories = [
+    ['blue', 'tasks', new Set(tasks.map((x) => x.date))],
+    ['shift-pin', 'shifts', new Set(shifts.map((x) => x.date))],
+    ['outflow', 'payments', new Set(payments.map((x) => x.due))],
+    ['inflow', 'income', new Set(receipts.map((x) => x.due))],
+  ]
   const marker = (k) => '<i class="pin ' + k + '"></i>'
   let cells =
     Array.from(
@@ -133,21 +140,29 @@ function calendar(ledger) {
         '<small>' + new Date(2024, 0, i + 1).toLocaleDateString(lang, { weekday: 'short' }) + '</small>',
     ).join('') + '<i></i>'.repeat((new Date(y, m, 1).getDay() + 6) % 7)
   for (let j = 1; j <= new Date(y, m + 1, 0).getDate(); j++) {
-    const dt = iso(new Date(y, m, j)),
-      a = taskDates.has(dt),
-      b = paymentDates.has(dt),
-      c = receiptDates.has(dt)
-    cells += `<button data-a="day:${dt}" class="${dt === sel ? 'pick' : ''} ${dt === now ? 'now' : ''}" aria-pressed="${dt === sel}" aria-label="${fmt(dt)}${a ? ', ' + t('tasks') : ''}${b ? ', ' + t('payments') : ''}${c ? ', ' + t('income') : ''}">${j}<span class="pins">${a ? marker('blue') : ''}${b ? marker('outflow') : ''}${c ? marker('inflow') : ''}</span></button>`
+    const dt = iso(new Date(y, m, j))
+    const events = categories.filter(([, , dates]) => dates.has(dt))
+    const label = [fmt(dt), ...events.map(([, key]) => t(key))].join(', ')
+    cells += `<button data-a="day:${dt}" class="${dt === sel ? 'pick' : ''} ${dt === now ? 'now' : ''}" aria-pressed="${dt === sel}" aria-label="${label}">${j}<span class="pins">${events.map(([color]) => marker(color)).join('')}</span></button>`
   }
   const empty = '<small class="nothing">' + t('empty') + '</small>'
   return `<div class="cols agenda"><section>
  <div class="flex"><button aria-label="${t('prev')}" data-a="prev">‹</button><h2>${fmt(sel, { month: 'long', year: 'numeric' })}</h2><button aria-label="${t('next')}" data-a="next">›</button></div>
  <div class="grid">${cells}</div>
- <div class="flex wrap legend"><small>${marker('blue')}${t('tasks')}</small><small>${marker('outflow')}${t('payments')}</small><small>${marker('inflow')}${t('income')}</small>${btn('today', t('today'))}</div>
+ <div class="flex wrap legend">${categories.map(([color, key]) => `<small>${marker(color)}${t(key)}</small>`).join('')}${btn('today', t('today'))}</div>
  ${calendarShareButton(t)}</section>
  <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
  <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
  ${dayTasks.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b class="task-clock">${taskClock(x)}</b></div>`).join('') || empty}
+ <div class="flex group"><b>${t('shifts')}</b>${btn('shift', '＋ ' + t('shift'))}</div>
+ ${
+   dayShifts
+     .map((x) => {
+       const hours = x.from && x.to ? esc(x.from) + '–' + esc(x.to) + ' · ' : ''
+       return `<div class="row calendar-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small></div><b>${x.credited ? '✓ ' + t('credited') : money(wage(x))}</b></div>`
+     })
+     .join('') || empty
+ }
  <div class="flex group"><b>${t('income')}</b>${btn('regular', '＋ ' + t('regular'))}</div>
  ${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id + ':' + x.due, t('receive'))}</div>`).join('') || empty}
  <div class="flex group"><b>${t('payments')}</b>${btn('bill', '＋ ' + t('bill'))}</div>
@@ -670,6 +685,7 @@ function form(k, id, transactionType = 'expense') {
           ...config,
         })
       } else {
+        if (shift && page === 'cal') sel = f.date
         month = f.date.slice(0, 7)
         book.rows.unshift({
           cur,

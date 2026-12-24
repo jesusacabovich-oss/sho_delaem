@@ -712,6 +712,22 @@ body.light {
   --red: #bf292d;
   --green: #087638;
 }
+.shift-pin {
+  background: #ad87ff;
+}
+.light .shift-pin,
+.agenda .pick .shift-pin {
+  background: #7844c8;
+}
+.light .agenda .pick .shift-pin {
+  background: #ceafff;
+}
+.agenda .pins {
+  gap: 2px;
+}
+.calendar-shift b {
+  font-size: 14px;
+}
 .outflow {
   background: var(--red);
 }
