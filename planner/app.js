@@ -164,7 +164,7 @@ function calendar(ledger) {
   return `<div class="cols agenda"><section>
  <div class="flex"><button aria-label="${t('prev')}" data-a="prev">‹</button><h2>${fmt(sel, { month: 'long', year: 'numeric' })}</h2><button aria-label="${t('next')}" data-a="next">›</button></div>
  <div class="grid">${cells}</div>
- <div class="flex wrap legend">${categories.map(([color, key]) => `<small>${marker(color)}${t(key)}</small>`).join('')}${btn('today', t('today'))}</div>
+ <div class="flex wrap legend">${categories.map(([color, key]) => `<small>${marker(color)}${t(key)}</small>`).join('')}</div>
  ${calendarShareButton(t)}</section>
  <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
  <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
@@ -1045,10 +1045,6 @@ document.addEventListener('click', (e) => {
   if (a === 'filter') {
     filter = v
     folded = false
-  }
-  if (a === 'today') {
-    sel = today()
-    month = sel.slice(0, 7)
   }
   if (a === 'day') {
     sel = v
