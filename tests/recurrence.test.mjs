@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { changeSchedule, datesFor, schedule } from '../planner/recurrence.js'
+import { changeSchedule, datesFor, schedule, upcomingSeries } from '../planner/recurrence.js'
 import { monthlyLedger, monthlyPlans } from '../planner/finance.js'
 import { validateSnapshot } from '../planner/storage.js'
 
@@ -123,4 +123,47 @@ test('invalid intervals are rejected before use', () => {
   assert.throws(() =>
     validateSnapshot(snapshot(bookFor({ changes: [{ date: '2026-02-01', frequency: 'weekly' }] }))),
   )
+})
+
+test('the manager shows one unconfirmed repeat per plan across months and currencies', () => {
+  const book = bookFor()
+  book.plans.push(
+    { ...plan, id: 11, frequency: 'yearly', kind: 'regular', cur: 'USD' },
+    { ...plan, id: 12, frequency: 'once', date: day(30) },
+    { ...plan, id: 13, frequency: 'daily', stop: day(16) },
+    { ...plan, id: 14, frequency: undefined, repeat: false },
+    { ...plan, id: 15, frequency: 'weekly', stop: '2026-03' },
+  )
+  book.rows.push(
+    { plan: 9, date: day(16), cur: 'EUR' },
+    { plan: 9, date: day(23), cur: 'EUR' },
+    { plan: 9, date: day(30), cur: 'USD' },
+  )
+  const before = structuredClone(book)
+  assert.deepEqual(
+    upcomingSeries(book, day(16)).map((x) => [x.plan.id, x.due]),
+    [
+      [9, day(30)],
+      [11, '2027-03-02'],
+    ],
+  )
+  assert.deepEqual(book, before)
+})
+
+test('scheduled changes, legacy confirmations and exact stop dates bound the next occurrence', () => {
+  const book = bookFor({ frequency: undefined, date: day(31) })
+  book.rows.push({ plan: 9, cur: 'EUR', date: day(3) })
+  assert.equal(upcomingSeries(book, day(25))[0].due, '2026-04-30')
+  const p = book.plans[0]
+  changeSchedule(p, '2026-04-30', { frequency: 'once' })
+  assert.deepEqual(upcomingSeries(book, day(25)), [])
+  changeSchedule(p, '2026-05-31', { frequency: 'custom', every: 10, unit: 'day' })
+  const [entry] = upcomingSeries(book, day(25))
+  assert.equal(entry.due, '2026-05-31')
+  assert.equal(entry.config.every, 10)
+  assert.equal(upcomingSeries(book, '2026-06-10')[0].due, '2026-06-10')
+  p.stop = entry.due
+  assert.deepEqual(upcomingSeries(book, day(25)), [])
+  assert.deepEqual(dues(book, '2026-04'), ['2026-04-30'])
+  assert.deepEqual(dues(book, '2026-05'), [])
 })

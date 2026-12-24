@@ -789,7 +789,8 @@ body.light .agenda .pick {
 #combined {
   margin-bottom: 16px;
 }
-#settings {
+#settings,
+.series-dialog {
   width: min(440px, calc(100% - 24px));
   padding: 0;
   background: var(--bg);
@@ -826,6 +827,116 @@ body:has(dialog[open]) {
 .settings-content section {
   border-radius: 18px;
   padding: 14px 16px;
+}
+.series-open {
+  width: 100%;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  padding: 14px 16px;
+  font-weight: 600;
+}
+.series-open small {
+  margin: 3px 0 0;
+  font-weight: 400;
+}
+.series-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  border-radius: 12px;
+}
+.series-open > svg {
+  color: var(--muted);
+  width: 18px;
+}
+.series-dialog .settings-head h2 {
+  font-size: 21px;
+}
+.series-body {
+  padding: 14px;
+}
+.series-body section {
+  border-radius: 18px;
+  padding: 14px 16px 4px;
+}
+.series-body section + section {
+  margin-top: 12px;
+}
+.series-body h3 {
+  color: var(--muted);
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.series-row {
+  padding-top: 14px;
+}
+.series-row + .series-row {
+  border-top: 1px solid var(--line);
+}
+.series-summary {
+  align-items: baseline;
+}
+.series-summary b:last-child {
+  max-width: 48%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.series-in,
+.series-status {
+  color: var(--green);
+}
+.series-status:not(:empty) {
+  padding: 4px 4px 14px;
+  overflow-wrap: anywhere;
+}
+.series-out,
+.series-cancel {
+  color: var(--red);
+}
+.series-cancel {
+  background: none;
+  min-height: 44px;
+  padding: 6px 0 6px 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.series-confirm p {
+  margin: 16px 0 10px;
+}
+.series-confirm > small:last-child {
+  margin-bottom: 12px;
+}
+.series-controls {
+  margin-top: 16px;
+  gap: 8px;
+}
+.series-controls button {
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+#series-confirm {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 12%, var(--panel));
+  font-weight: 600;
+}
+@media (max-width: 400px) {
+  .series-open {
+    padding: 12px;
+    gap: 9px;
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  .series-open small {
+    font-size: 12px;
+  }
 }
 .settings-content button:focus-visible,
 .settings-content select:focus-visible {
@@ -991,5 +1102,128 @@ body:has(dialog[open]) {
   }
   header input[type='month'] {
     max-width: 133px;
+  }
+}
+
+/* Work rotations */
+.rotation-panel {
+  margin-bottom: 14px;
+}
+.rotation-panel h2 {
+  font-size: 19px;
+}
+.rotation-panel button {
+  min-height: 40px;
+  font-size: 14px;
+}
+.rotation-row {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 8px;
+}
+.cycle-badge {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  border-radius: 9px;
+  padding: 3px 10px;
+}
+.planned-shift .grow small:last-child {
+  color: var(--blue);
+}
+.planned-shift button {
+  font-size: 14px;
+  max-width: 46%;
+}
+.rotation-dialog {
+  padding: 18px 20px;
+}
+.rotation-dialog .flex {
+  margin-top: 12px;
+  gap: 10px;
+  align-items: flex-end;
+}
+.rotation-dialog input {
+  min-height: 42px;
+  padding: 9px;
+}
+.rotation-dialog input[type='date'],
+.rotation-dialog input[type='time'] {
+  appearance: none;
+  padding-inline: 6px;
+  font-size: 14px;
+}
+.rotation-cycles {
+  margin: 0;
+}
+.rotation-cycles button {
+  font-size: 15px;
+  font-weight: 600;
+}
+.rotation-cycles button[aria-pressed='true'] {
+  background: var(--ctrl);
+  color: var(--blue);
+}
+.rotation-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0;
+}
+.rotation-key span:nth-child(-n + 2)::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: var(--muted);
+}
+.rotation-key span:first-child::before {
+  background: var(--blue);
+}
+.rotation-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.rotation-grid time {
+  text-align: center;
+  font-weight: 600;
+  border-radius: 10px;
+  font-size: 14px;
+  padding: 4px 0;
+  color: var(--muted);
+  background: var(--ctrl);
+}
+.rotation-grid .work {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, var(--panel));
+}
+.rotation-grid time small {
+  color: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  margin: 0;
+}
+.rotation-grid .outside {
+  opacity: 0.35;
+  background: none;
+}
+.rotation-hint {
+  margin-top: 12px;
+}
+@media (max-width: 370px) {
+  .rotation-dialog {
+    padding: 15px 12px;
+  }
+  .rotation-dialog input[type='date'],
+  .rotation-dialog input[type='time'] {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .rotation-panel .flex {
+    gap: 6px;
   }
 }

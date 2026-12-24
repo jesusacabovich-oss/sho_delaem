@@ -2,6 +2,7 @@ import { curr, legacy, validDate, today } from './finance.js'
 import { langs } from './i18n.js'
 import { validInterval } from './task-time.js'
 import { schedule } from './recurrence.js'
+import { validRotation } from './rotations.js'
 
 export function storageKeys(suffix = '') {
   return {
@@ -40,6 +41,7 @@ export function countData(x) {
     x.tasks.length +
     x.book.rows.length +
     (x.book.plans?.length || 0) +
+    (x.book.rotations?.length || 0) +
     Object.keys(x.book.limits).length +
     (x.pending?.length || 0)
   )
@@ -65,6 +67,8 @@ export function validateSnapshot(x) {
   )
     throw Error('id')
   if (
+    (x.book.rotations != null &&
+      (!Array.isArray(x.book.rotations) || !x.book.rotations.every(validRotation))) ||
     x.tasks.some(
       (v) =>
         typeof v.title !== 'string' ||

@@ -71,6 +71,19 @@ changeHint|Предыдущие даты и проведённые операц�
 applyUntil|До следующего изменения|До наступної зміни|Until next change|Jusqu’au prochain changement
 stop|Прекратить с этой даты|Припинити з цієї дати|Stop from this date|Arrêter à cette date
 erase|Убрать|Прибрати|Remove|Retirer
+seriesTitle|Регулярные платежи и поступления|Регулярні платежі та надходження|Recurring payments and income|Paiements et revenus récurrents
+seriesManage|Управление и отмена повторов|Керування та скасування повторів|Manage and cancel repeats|Gérer et annuler les répétitions
+seriesHeading|Регулярные операции|Регулярні операції|Recurring transactions|Opérations récurrentes
+seriesIncome|Поступления|Надходження|Income|Revenus
+seriesNext|Далее|Далі|Next|À venir
+seriesEmpty|Нет предстоящих регулярных платежей и поступлений.|Немає майбутніх регулярних платежів і надходжень.|There are no upcoming recurring payments or income.|Aucun paiement ni revenu récurrent à venir.
+cancelAction|Отменить|Скасувати|Cancel|Annuler
+cancelSeries|Отменить повторы|Скасувати повтори|Cancel repeats|Annuler les répétitions
+cancelSeriesQ|Отменить повторы?|Скасувати повтори?|Cancel repeats?|Annuler les répétitions ?
+seriesCutoff|Начиная с {0} эта операция больше не будет повторяться в планере.|Починаючи з {0} ця операція більше не повторюватиметься у планері.|This transaction will stop recurring in the planner from {0} onward.|Cette opération ne se répétera plus dans le planificateur à partir du {0}.
+seriesBack|Назад|Назад|Back|Retour
+seriesStopped|Повторы отменены|Повтори скасовано|Repeats cancelled|Répétitions annulées
+seriesRefresh|Данные изменились. Проверьте синхронизацию и откройте список заново.|Дані змінилися. Перевірте синхронізацію й відкрийте список знову.|The data changed. Check sync and reopen the list.|Les données ont changé. Vérifiez la synchronisation et rouvrez la liste.
 stopQ|Убрать из плана с {0} и далее? Проведённые операции сохранятся.|Прибрати з плану з {0} і далі? Проведені операції збережуться.|Remove from the plan from {0} onward? Confirmed transactions will be kept.|Retirer du planning à partir du {0} ? Les opérations confirmées seront conservées.
 collapse|Свернуть|Згорнути|Collapse|Réduire
 expand|Развернуть|Розгорнути|Expand|Développer
@@ -121,6 +134,24 @@ save|Сохранить|Зберегти|Save|Enregistrer
 cancel|Отмена|Скасувати|Cancel|Annuler
 del|Удалить запись?|Видалити запис?|Delete entry?|Supprimer cette entrée ?
 empty|Записей пока нет|Записів ще немає|No entries yet|Aucune entrée
+rotationTitle|График работы|Графік роботи|Work schedule|Planning de travail
+cycle|График|Графік|Schedule|Planning
+cycleHint|5/2, 2/2, 3/3 или свой цикл рабочих и выходных дней.|5/2, 2/2, 3/3 або власний цикл робочих і вихідних днів.|5/2, 2/2, 3/3 or your own pattern of workdays and days off.|5/2, 2/2, 3/3 ou un cycle personnalisé de travail et de repos.
+createRotation|Добавить график|Додати графік|Add schedule|Créer un planning
+editRotation|Изменить|Змінити|Edit|Modifier
+stopRotation|Остановить|Зупинити|Stop|Arrêter
+stopRotationQ|Остановить график «{0}» с сегодняшнего дня? Учтённые смены и заработок сохранятся.|Зупинити графік «{0}» від сьогодні? Враховані зміни та заробіток збережуться.|Stop “{0}” from today? Recorded shifts and earnings will be kept.|Arrêter « {0} » à partir d’aujourd’hui ? Les postes enregistrés et les gains seront conservés.
+duplicateRotation|Такой график уже есть. Его можно изменить в разделе «Работа».|Такий графік уже є. Його можна змінити в розділі «Робота».|This schedule already exists. Edit it under Work.|Ce planning existe déjà. Modifiez-le dans Travail.
+workDays|Рабочие дни|Робочі дні|Days on|Jours travaillés
+restDays|Выходные|Вихідні|Days off|Jours de repos
+rotationStart|Первая смена|Перша зміна|First shift|Premier poste
+rotationEnd|Последняя (необяз.)|Остання (необов.)|Until (optional)|Fin (facultative)
+defaultShift|Смена|Зміна|Shift|Poste
+dayOff|Выходной по графику|Вихідний за графіком|Scheduled day off|Jour de repos prévu
+byRotation|По графику|За графіком|Scheduled|Prévu
+scheduledHours|В плане на месяц|У плані на місяць|Unrecorded this month|Prévu ce mois-ci
+recordShift|Учесть смену|Врахувати зміну|Log shift|Enregistrer
+plannedHint|Для учёта часов и заработка нажмите «Учесть смену» в календаре.|Для обліку годин і заробітку натисніть «Врахувати зміну» в календарі.|Use “Log shift” in the calendar to record hours and earnings.|Appuyez sur « Enregistrer » dans le calendrier pour comptabiliser les heures et les gains.
 shifts|Смены|Зміни|Shifts|Postes
 shift|Добавить смену|Додати зміну|Add shift|Ajouter une session
 rate|Ставка за час|Ставка за годину|Hourly rate|Taux horaire

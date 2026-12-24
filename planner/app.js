@@ -1,4 +1,7 @@
-import { changeSchedule, schedule } from './recurrence.js'
+import { changeSchedule, schedule, upcomingSeries } from './recurrence.js'
+import { openSeries, seriesButton } from './series.js'
+import { dayType, plannedShifts, shiftFor, validRotation } from './rotations.js'
+import { openRotation, rotationPanel } from './rotation-form.js'
 import { frequencyLabel, scheduleFields, wireSchedule } from './schedule-form.js'
 import { calendarShareButton, openPlanShare } from './share.js'
 import { clockText, reminderChange, sameReminder } from './task-time.js'
@@ -32,10 +35,10 @@ let page = 'overview',
 const t = (k) => translate(lang, k)
 const taskClock = (x) => esc(clockText(x.time || (x.date ? '09:00' : ''), x.endTime))
 const moneyFormats = new Map()
-function money(amount) {
-  const key = lang + cur
+function money(amount, currency = cur) {
+  const key = lang + currency
   if (!moneyFormats.has(key))
-    moneyFormats.set(key, new Intl.NumberFormat(lang, { style: 'currency', currency: cur }))
+    moneyFormats.set(key, new Intl.NumberFormat(lang, { style: 'currency', currency }))
   return moneyFormats.get(key).format(amount / 100)
 }
 function duration(minutes, compact = false) {
@@ -101,7 +104,8 @@ function calendar(ledger) {
     now = today()
   const incoming = plans(true)
   const received = new Set(incoming.map((x) => x.payment))
-  const shifts = ledger.rows.filter((x) => x.minutes > 0)
+  const shifts = ledger.rows.filter((x) => x.minutes > 0).concat(plannedShifts(book, month, cur))
+  const restDay = book.rotations?.some((r) => r.cur === cur && dayType(r, sel) === 'rest')
   const dayShifts = shifts
     .filter((x) => x.date === sel)
     .sort((a, b) => (a.from || '99:99').localeCompare(b.from || '99:99'))
@@ -154,14 +158,16 @@ function calendar(ledger) {
  <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
  <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
  ${dayTasks.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b class="task-clock">${taskClock(x)}</b></div>`).join('') || empty}
- <div class="flex group"><b>${t('shifts')}</b>${btn('shift', '＋ ' + t('shift'))}</div>
+ <div class="flex group"><b>${t('shifts')}</b>${btn('rotation', t('cycle'))}${btn('shift', '＋ ' + t('shift'))}</div>
  ${
    dayShifts
      .map((x) => {
        const hours = x.from && x.to ? esc(x.from) + '–' + esc(x.to) + ' · ' : ''
+       if (x.planned)
+         return `<div class="row calendar-shift planned-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small><small>${t('byRotation')}</small></div>${btn('record-shift:' + x.rotationId + ':' + x.startDate, t('recordShift'))}</div>`
        return `<div class="row calendar-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small></div><b>${x.credited ? '✓ ' + t('credited') : money(wage(x))}</b></div>`
      })
-     .join('') || empty
+     .join('') || (restDay ? '<small class="nothing">' + t('dayOff') + '</small>' : empty)
  }
  <div class="flex group"><b>${t('income')}</b>${btn('regular', '＋ ' + t('regular'))}</div>
  ${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id + ':' + x.due, t('receive'))}</div>`).join('') || empty}
@@ -199,7 +205,9 @@ function taskView() {
 function nextId() {
   let n = Date.now()
   const ids = new Set(
-    [...tasks, ...pending, ...lastBatch, ...book.rows, ...(book.plans || [])].map((x) => x.id),
+    [...tasks, ...pending, ...lastBatch, ...book.rows, ...(book.plans || []), ...(book.rotations || [])].map(
+      (x) => x.id,
+    ),
   )
   while (ids.has(n)) n++
   return n
@@ -274,6 +282,39 @@ function editFrequency(id, date) {
   }
   $('modal').showModal()
 }
+// Commit a new book and the selected date in one cloud revision. In local
+// mode keep the current view intact if the browser cannot store the record.
+function saveBook(next, anchor) {
+  if (!active && !put(localKeys.book, next)) return false
+  book = next
+  if (anchor) {
+    sel = anchor
+    month = sel.slice(0, 7)
+  }
+  if (active) changeCloud()
+  else if (anchor) savePreferences()
+  return true
+}
+function stopPlan(plan, date) {
+  if (!plan || !validDate(date) || (plan.stop && plan.stop <= date)) return false
+  return saveBook({ ...book, plans: book.plans.map((p) => (p === plan ? { ...p, stop: date } : p)) })
+}
+function manageSeries() {
+  const dialog = $('modal')
+  const list = () => upcomingSeries(book, today())
+  function stop({ plan, due }) {
+    // Do not approve a different cutoff after midnight or a remote change.
+    if (state === 'conflict' || delayed?.rev > rev || !list().some((x) => x.plan === plan && x.due === due)) {
+      dialog.close()
+      alert(t('seriesRefresh'))
+      return false
+    }
+    if (!stopPlan(plan, due)) return false
+    render()
+    return true
+  }
+  openSeries({ dialog, t, esc, money, fmt, list, stop, backButton })
+}
 function actions(a, id, vDate) {
   if (a === 'credit')
     for (const x of monthlyLedger(book, month, cur, page).rows)
@@ -295,7 +336,7 @@ function actions(a, id, vDate) {
     if (!x || !validDate(vDate) || (x.stop && x.stop <= vDate)) return
     const from = fmt(vDate, { day: 'numeric', month: 'long', year: 'numeric' })
     if (!confirm(t('stopQ').replace('{0}', from))) return
-    x.stop = vDate
+    return stopPlan(x, vDate)
   }
   if (a === 'undo' && confirm(t('undo')))
     setCredit(
@@ -345,12 +386,16 @@ function financeView(ledger) {
     '</section>'
   if (work) {
     const hours = `<section><div class="flex"><h2>${t('hours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift', '＋ ' + t('shift'), 'primary full')}</section>`
-    return `<div class="cols">${history}${hours}</div>`
+    return (
+      rotationPanel({ book, month, cur, t, fmt, btn, esc, duration }) +
+      `<div class="cols">${history}${hours}</div>`
+    )
   }
   const budget = `<section><div class="flex wrap"><div><h2>${t('limit')}</h2><small>${limit == null ? '—' : money(limit)}</small></div>${btn('limit', t('set'))}</div><div class="track"><div style="width:${Math.min(100, (spent / (limit || 1)) * 100)}%;background:${limit != null && spent > limit ? '#ff756a' : 'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential ? btn('credit', '＋ ' + t('credit'), '') : ''}</div>${btn('tx', '＋ ' + t('tx'), 'primary full')}</section>`
   const stats = stat('income', income) + stat('expense', spent) + stat('balance', income - spent)
   return `<section id="combined" aria-live="polite" hidden></section>
   <div class="stats">${stats}</div>
+  ${seriesButton(t)}
   <div class="cols">${history}<div class="stack">${budget}${incomeView()}${planView(ledger)}</div></div>`
 }
 
@@ -473,7 +518,73 @@ function fillShift(f, r) {
   f.hours.value = Math.floor(r.minutes / 60)
   f.min.value = r.minutes % 60
 }
-function form(k, id, transactionType = 'expense') {
+function rotationReady() {
+  if (state !== 'conflict' && !(delayed?.rev > rev)) return true
+  $('modal').close()
+  alert(t('seriesRefresh'))
+  return false
+}
+function rotationAction(action, id, date) {
+  const rotations = book.rotations || []
+  const current = rotations.find((r) => r.id === id && r.cur === cur)
+  if (Number.isSafeInteger(id) && !current) return
+  if (action === 'record-shift') {
+    if (!current) return
+    const planned = shiftFor(current, date, book.rows)
+    if (planned) form('shift', undefined, undefined, planned)
+    return
+  }
+  if (action === 'stop-rotation') {
+    if (!current || !rotationReady() || !confirm(t('stopRotationQ').replace('{0}', current.name))) return
+    const updated = rotations.map((r) => (r === current ? { ...r, stop: today() } : r))
+    if (saveBook({ ...book, rotations: updated })) render()
+    return
+  }
+  const rule = current || {
+    id: nextId(),
+    cur,
+    name: '',
+    date: page === 'cal' ? sel : month === today().slice(0, 7) ? today() : month + '-01',
+    work: 5,
+    rest: 2,
+    from: '09:00',
+    to: '17:00',
+    rate: 0,
+  }
+  if (!validRotation({ ...rule, name: rule.name || t('defaultShift') })) return
+  openRotation({
+    dialog: $('modal'),
+    rule,
+    t,
+    fmt,
+    esc,
+    backButton,
+    save(draft) {
+      if (!rotationReady()) return false
+      if (
+        rotations.some(
+          (r) =>
+            r !== current &&
+            !r.stop &&
+            r.cur === cur &&
+            r.name === draft.name &&
+            r.date === draft.date &&
+            r.from === draft.from &&
+            r.to === draft.to,
+        )
+      ) {
+        alert(t('duplicateRotation'))
+        return false
+      }
+      const updated = current ? rotations.map((r) => (r === current ? draft : r)) : [...rotations, draft]
+      const anchor = draft.date !== current?.date ? draft.date : null
+      if (!saveBook({ ...book, rotations: updated }, anchor)) return false
+      render()
+      return true
+    },
+  })
+}
+function form(k, id, transactionType = 'expense', planned = null) {
   const x = tasks.find((z) => z.id === id) || {},
     task = k === 'new',
     plan = k === 'bill' || k === 'regular',
@@ -640,6 +751,12 @@ function form(k, id, transactionType = 'expense') {
         }
         refresh()
       }
+    if (planned) {
+      const fields = $('entry').elements
+      fields.date.value = planned.date
+      fields.date.readOnly = true
+      fillShift(fields, planned)
+    }
     refresh()
   }
   $('entry').onsubmit = (e) => {
@@ -685,20 +802,34 @@ function form(k, id, transactionType = 'expense') {
           ...config,
         })
       } else {
-        if (shift && page === 'cal') sel = f.date
-        month = f.date.slice(0, 7)
-        book.rows.unshift({
+        if (
+          planned &&
+          (!rotationReady() ||
+            f.date !== planned.date ||
+            book.rows.some((r) => r.rotationId === planned.rotationId && r.date === f.date))
+        )
+          return
+        const row = {
           cur,
           name,
           id: nextId(),
           date: f.date,
+          ...(planned ? { rotationId: planned.rotationId } : {}),
           ...(shift
             ? { minutes, from: f.from, to: f.to, rate: Math.round(f.rate * 100) }
             : { amount: Math.round(f.sum * 100) * (f.type === 'expense' ? -1 : 1) }),
-        })
+        }
+        if (shift) {
+          if (!saveBook({ ...book, rows: [row, ...book.rows] }, f.date)) return
+        } else {
+          month = f.date.slice(0, 7)
+          book.rows.unshift(row)
+        }
       }
-      put(localKeys.book, book)
-      if (!active) savePreferences()
+      if (!shift) {
+        put(localKeys.book, book)
+        if (!active) savePreferences()
+      }
     }
     $('modal').close()
     render()
@@ -839,6 +970,16 @@ document.addEventListener('click', (e) => {
     id = Number(v)
 
   if (a.startsWith('cloud-')) return accountAction(a.slice(6))
+  if (a === 'series') return manageSeries()
+  if (a === 'rotation-day') {
+    page = 'cal'
+    sel = v
+    month = sel.slice(0, 7)
+    window.scrollTo(0, 0)
+    return render()
+  }
+  if (['rotation', 'stop-rotation', 'record-shift'].includes(a))
+    return rotationAction(a, id, b.dataset.a.split(':')[2])
   if (a === 'share-plans')
     return openPlanShare({ dialog: $('modal'), tasks, anchor: sel, lang, t, tg, backButton })
   if (a === 'settings') return openSettings()
@@ -1387,6 +1528,7 @@ async function accountAction(a) {
         ...book,
         rows: merge(g.book.rows, book.rows),
         plans: merge(g.book.plans, book.plans),
+        rotations: merge(g.book.rotations, book.rotations),
         limits: { ...g.book.limits, ...book.limits },
       }
       changeCloud()

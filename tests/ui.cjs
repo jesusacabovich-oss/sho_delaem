@@ -1,5 +1,6 @@
 // Run with Node and Playwright installed. All HTTP requests are intercepted.
 const { chromium } = require('playwright')
+const { seriesData, checkSeries } = require('./check-series.cjs')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const root = path.join(__dirname, '..')
@@ -45,7 +46,7 @@ const firebaseStub = {
  export const serverTimestamp=()=>123,setDoc=async()=>{}
  `,
 }
-async function run(browser, telegram) {
+async function run(browser, telegram, series = false) {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
   page.setDefaultTimeout(4000)
   const errors = []
@@ -98,13 +99,17 @@ async function run(browser, telegram) {
       return route.fulfill({ path: path.join(root, url.pathname) })
     return route.abort()
   })
-  await page.addInitScript((data) => {
-    window.testDocument = { rev: 1, payload: JSON.stringify(data) }
-    if (!localStorage.length) {
-      localStorage.setItem('planner.accounts.v3', JSON.stringify(data.book))
-      localStorage.setItem('planner.prefs.v3', JSON.stringify({ month: data.month }))
-    }
-  }, snapshot)
+  if (series) await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'))
+  await page.addInitScript(
+    (data) => {
+      window.testDocument = { rev: 1, payload: JSON.stringify(data) }
+      if (!localStorage.length) {
+        localStorage.setItem('planner.accounts.v3', JSON.stringify(data.book))
+        localStorage.setItem('planner.prefs.v3', JSON.stringify({ month: data.month }))
+      }
+    },
+    series ? { ...snapshot, month: '2026-12', book: seriesData, light: !telegram } : snapshot,
+  )
   await page.goto(origin + 'planner.html')
   const click = (a) => page.click('[data-a="' + a + '"]')
   const open = () => click('settings')
@@ -112,6 +117,12 @@ async function run(browser, telegram) {
   const visible = (selector) => page.waitForSelector(selector)
   await visible('#open-settings')
   assert.equal(requests, 0)
+  if (series) {
+    await checkSeries(page, telegram)
+    assert.deepEqual(errors, [])
+    await page.close()
+    return
+  }
   if (telegram) {
     await page.waitForFunction(() => document.querySelector('#month')?.value === '2026-03')
     await click('new')
@@ -393,6 +404,7 @@ async function run(browser, telegram) {
   }
   await click('nav:work')
   assert.equal(await page.locator('.row').filter({ hasText: 'Смена в кафе' }).count(), 1)
+  await require('./check-rotations.cjs')(page, telegram)
   assert.deepEqual(errors, [])
   await page.close()
 }
@@ -405,10 +417,12 @@ async function run(browser, telegram) {
   })
   try {
     for (const telegram of [false, true]) {
+      await run(browser, telegram, true)
+      console.log('PASS Recurring cancellations', telegram ? 'cloud stub' : 'local')
       await run(browser, telegram)
       console.log(
         'PASS',
-        'Scheduled payments and income, budget quick add,',
+        'Work rotations, scheduled payments and income, budget quick add,',
         telegram
           ? 'Intervals, cloud sync and Telegram reminders'
           : 'Local intervals, settings, navigation, rates',

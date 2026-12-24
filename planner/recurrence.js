@@ -52,11 +52,17 @@ export function datesFor(rule, from, until, limit = 31) {
   return dates
 }
 
-export function occurrences(plan, month) {
+function* segments(plan) {
   const rules = [plan, ...(plan.changes || [])]
-  const result = []
   for (const [index, rule] of rules.entries()) {
     const next = [rules[index + 1]?.date, plan.stop].filter(Boolean).sort()[0]
+    yield { rule, next }
+  }
+}
+
+export function occurrences(plan, month) {
+  const result = []
+  for (const { rule, next } of segments(plan)) {
     // Old stop values are YYYY-MM, newer ones YYYY-MM-DD. Both are exclusive.
     // The string "-32" is an exclusive upper bound for any month, never a parsed date.
     const until = next && next <= month + '-31' ? next : month + '-32'
@@ -64,6 +70,36 @@ export function occurrences(plan, month) {
     for (const due of datesFor(rule, month + '-01', until)) result.push({ due, rule, next })
   }
   return result
+}
+
+// One entry per series, independent of the month and currency shown in Budget.
+// The first unconfirmed repeat is also the inclusive cutoff for cancellation.
+export function upcomingSeries(book, from) {
+  const confirmed = new Map()
+  for (const row of book.rows) {
+    if (row.plan == null || row.date < from.slice(0, 7)) continue
+    const key = row.plan + ':' + row.cur
+    if (!confirmed.has(key)) confirmed.set(key, [])
+    confirmed.get(key).push(row.date)
+  }
+  const entries = []
+  for (const plan of book.plans || []) {
+    const paid = confirmed.get(plan.id + ':' + plan.cur) || []
+    for (const { rule, next } of segments(plan)) {
+      if (next && next <= from) continue
+      const config = schedule(rule)
+      if (!config || config.frequency === 'once') continue
+      // Older plans matched a confirmation anywhere in the same month.
+      const key = rule.frequency ? (date) => date : (date) => date.slice(0, 7)
+      const taken = new Set(paid.map(key))
+      // At most taken.size consecutive dates can already have been paid.
+      const due = datesFor(rule, from, next, taken.size + 1).find((date) => !taken.has(key(date)))
+      if (!due) continue
+      entries.push({ plan, due, config })
+      break
+    }
+  }
+  return entries.sort((a, b) => a.due.localeCompare(b.due))
 }
 
 // Apply edits from a selected occurrence, keeping the original series ID,
