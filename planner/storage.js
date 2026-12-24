@@ -1,6 +1,7 @@
 import { curr, legacy, validDate, today } from './finance.js'
 import { langs } from './i18n.js'
 import { validInterval } from './task-time.js'
+import { schedule } from './recurrence.js'
 
 export function storageKeys(suffix = '') {
   return {
@@ -71,7 +72,21 @@ export function validateSnapshot(x) {
         (v.time && !/^\d\d:\d\d$/.test(v.time)) ||
         (v.endTime != null && v.endTime !== '' && !validInterval(v.time, v.endTime)),
     ) ||
-    [...x.book.rows, ...(x.book.plans || [])].some((v) => !validDate(v.date) || !legacy.includes(v.cur))
+    [...x.book.rows, ...(x.book.plans || [])].some((v) => !validDate(v.date) || !legacy.includes(v.cur)) ||
+    (x.book.plans || []).some(
+      (plan) =>
+        !schedule(plan) ||
+        (plan.changes != null &&
+          (!Array.isArray(plan.changes) ||
+            plan.changes.some(
+              (rule, index, rules) =>
+                !rule ||
+                !validDate(rule.date) ||
+                !schedule(rule) ||
+                rule.date < plan.date ||
+                (index > 0 && rule.date <= rules[index - 1].date),
+            ))),
+    )
   )
     throw Error('item')
 }

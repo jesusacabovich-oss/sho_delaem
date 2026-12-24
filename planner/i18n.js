@@ -24,12 +24,11 @@ unlink|Отключить устройство|Від’єднати прист�
 migrate|Добавить записи с устройства|Додати записи з пристрою|Add records from this device|Ajouter les données de cet appareil
 migrateAsk|Это ваши записи? Добавить их в аккаунт? При совпадении сохранятся облачные записи. Локальная копия останется на устройстве.|Це ваші записи? Додати до акаунта? При збігу залишаться хмарні записи. Локальна копія збережеться.|Are these your records? Add them to your account? Cloud entries win on matching IDs. Local copies stay on this device.|Ces données sont-elles à vous ? Les ajouter au compte ? Les données cloud ont priorité. La copie locale sera conservée.
 jump|Записи за другие периоды|Записи за інші періоди|Other periods|Autres périodes
-monthly|Ежемесячные поступления|Щомісячні надходження|Monthly income|Revenus mensuels
-regular|Добавить поступление|Додати надходження|Add recurring income|Ajouter un revenu mensuel
+plannedIncome|Плановые поступления|Заплановані надходження|Planned income|Revenus prévus
+regular|Добавить поступление|Додати надходження|Add planned income|Ajouter un revenu
 expected|Ожидается|Очікується|Expected|En attente
 received|Получено|Отримано|Received|Reçu
 receive|Подтвердить получение|Підтвердити отримання|Mark received|Confirmer la réception
-stopIncome|Остановить с этого месяца? Полученные суммы сохранятся.|Припинити з цього місяця? Отримані суми залишаться.|Stop from this month? Received amounts will remain.|Arrêter dès ce mois ? Les montants reçus seront conservés.
 first|Дата первого поступления|Дата першого надходження|First payment date|Premier versement
 potential|Потенциальный заработок|Потенційний заробіток|Potential earnings|Gains potentiels
 credit|В бюджет|У бюджет|Add to budget|Ajouter au budget
@@ -44,10 +43,35 @@ reserve|К оплате|До сплати|Due|À payer
 available|После платежей|Після платежів|After bills|Après paiements
 paid|Оплачено|Сплачено|Paid|Payé
 mark|Отметить оплату|Позначити оплату|Mark paid|Marquer payé
-repeat|Каждый месяц|Щомісяця|Every month|Tous les mois
-stop|Прекратить с этого месяца|Припинити з цього місяця|Stop from this month|Arrêter dès ce mois
+frequency|Периодичность|Періодичність|Frequency|Fréquence
+once|Один раз|Один раз|Once|Une seule fois
+daily|Каждый день|Щодня|Every day|Tous les jours
+weekly|Каждую неделю|Щотижня|Every week|Chaque semaine
+biweekly|Раз в две недели|Раз на два тижні|Every two weeks|Toutes les deux semaines
+monthly|Каждый месяц|Щомісяця|Every month|Tous les mois
+quarterly|Раз в три месяца|Раз на три місяці|Every three months|Tous les trois mois
+yearly|Каждый год|Щороку|Every year|Tous les ans
+custom|Свой интервал|Власний інтервал|Custom interval|Intervalle personnalisé
+customLabel|Раз в {0}|Раз на {0}|Every {0}|Intervalle de {0}
+moreDates|Ещё даты|Ще дати|More dates|Autres dates
+countUnits|Количество|Кількість|Number|Nombre
+periodUnit|Период|Період|Unit|Unité
+period_day|Дни|Дні|Days|Jours
+period_week|Недели|Тижні|Weeks|Semaines
+period_month|Месяцы|Місяці|Months|Mois
+period_year|Годы|Роки|Years|Années
+unit_day|дн.|дн.|d|j
+unit_week|нед.|тиж.|wk|sem.
+unit_month|мес.|міс.|mo|mois
+unit_year|г.|р.|yr|an(s)
+nextDates|Далее|Далі|Next dates|À suivre
+editFrequency|Изменить периодичность|Змінити періодичність|Change frequency|Modifier la fréquence
+applyFrom|Начиная с|Починаючи з|Starting on|À partir du
+changeHint|Предыдущие даты и проведённые операции сохранятся.|Попередні дати та проведені операції збережуться.|Earlier dates and confirmed transactions will be kept.|Les dates précédentes et les opérations confirmées seront conservées.
+applyUntil|До следующего изменения|До наступної зміни|Until next change|Jusqu’au prochain changement
+stop|Прекратить с этой даты|Припинити з цієї дати|Stop from this date|Arrêter à cette date
 erase|Убрать|Прибрати|Remove|Retirer
-stopQ|Убрать с выбранного месяца и далее? Списанные расходы останутся.|Прибрати з вибраного місяця й надалі? Сплачені витрати залишаться.|Stop from this month? Paid expenses will remain.|Arrêter dès ce mois ? Les dépenses réglées seront conservées.
+stopQ|Убрать из плана с {0} и далее? Проведённые операции сохранятся.|Прибрати з плану з {0} і далі? Проведені операції збережуться.|Remove from the plan from {0} onward? Confirmed transactions will be kept.|Retirer du planning à partir du {0} ? Les opérations confirmées seront conservées.
 collapse|Свернуть|Згорнути|Collapse|Réduire
 expand|Развернуть|Розгорнути|Expand|Développer
 from|С|З|From|Début

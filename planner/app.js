@@ -1,3 +1,5 @@
+import { changeSchedule, schedule } from './recurrence.js'
+import { frequencyLabel, scheduleFields, wireSchedule } from './schedule-form.js'
 import { calendarShareButton, openPlanShare } from './share.js'
 import { clockText, reminderChange, sameReminder } from './task-time.js'
 import { read, storageKeys, readDevice, countData, validateSnapshot, saveRevision } from './storage.js'
@@ -76,6 +78,7 @@ const paths = {
   tasks: 'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',
   work: 'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',
   budget: 'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',
+  pencil: 'M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1zM14 6l4 4',
   plus: 'M5 12h14M12 5v14',
 }
 const icon = (k) =>
@@ -97,22 +100,22 @@ function calendar(ledger) {
     m = d.getMonth(),
     now = today()
   const incoming = plans(true)
-  const incomingIds = new Set(incoming.map((x) => x.id))
+  const received = new Set(incoming.map((x) => x.payment))
   const credited = ledger.rows
     .filter((x) => x.minutes && x.credited)
     .map((x) => ({ ...x, due: x.date, amount: wage(x), paid: true }))
   const receipts = incoming.concat(
     credited,
     book.rows
-      .filter((r) => r.amount > 0 && r.cur === cur && r.date.startsWith(month) && !incomingIds.has(r.plan))
+      .filter((r) => r.amount > 0 && r.cur === cur && r.date.startsWith(month) && !received.has(r))
       .map((r) => ({ ...r, due: r.date, paid: true })),
   )
   const dayIncome = receipts.filter((x) => x.due === sel)
   const bills = plans()
-  const billIds = new Set(bills.map((x) => x.id))
+  const settled = new Set(bills.map((x) => x.payment))
   const payments = bills.concat(
     book.rows
-      .filter((r) => r.amount < 0 && r.cur === cur && r.date.startsWith(month) && !billIds.has(r.plan))
+      .filter((r) => r.amount < 0 && r.cur === cur && r.date.startsWith(month) && !settled.has(r))
       .map((r) => ({ ...r, amount: -r.amount, due: r.date, paid: true })),
   )
   const dayTasks = tasks
@@ -145,9 +148,10 @@ function calendar(ledger) {
  <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
  <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
  ${dayTasks.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b class="task-clock">${taskClock(x)}</b></div>`).join('') || empty}
- ${dayIncome.length ? `<div class="flex group"><b>${t('income')}</b></div>${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id, t('receive'))}</div>`).join('')}` : ''}
+ <div class="flex group"><b>${t('income')}</b>${btn('regular', '＋ ' + t('regular'))}</div>
+ ${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id + ':' + x.due, t('receive'))}</div>`).join('') || empty}
  <div class="flex group"><b>${t('payments')}</b>${btn('bill', '＋ ' + t('bill'))}</div>
- ${dayBills.map((x) => `<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}${x.repeat ? ' ↻' : ''}<small>${x.paid ? '✓ ' + t('paid') : t('reserve')}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid ? '' : btn('settle:' + x.id, t('mark'))}</div>`).join('') || empty}</section></div>`
+ ${dayBills.map((x) => `<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}<small>${x.paid ? '✓ ' + t('paid') : t('reserve')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid ? '' : btn('settle:' + x.id + ':' + x.due, t('mark'))}</div>`).join('') || empty}</section></div>`
 }
 let folded = false
 function taskView() {
@@ -188,26 +192,79 @@ function nextId() {
 function plans(incoming = false) {
   return monthlyPlans(book, month, cur, incoming)
 }
+function planRows(items, incoming) {
+  function row(x) {
+    const key = x.id + ':' + x.due
+    const action = x.paid
+      ? '<span>✓ ' + t(incoming ? 'received' : 'paid') + '</span>'
+      : btn((incoming ? 'receive:' : 'settle:') + key, t(incoming ? 'receive' : 'mark'))
+    return `<div class="row wrap plan-row">
+      <div class="grow">${esc(x.name)}<small>${fmt(x.due)}</small></div>
+      <b style="color:var(--${incoming ? 'green' : 'red'})">${incoming ? '+' : '−'} ${money(x.amount)}</b>
+      <button type="button" class="plan-period" aria-haspopup="dialog" data-a="frequency:${key}" aria-label="${t('editFrequency')} · ${esc(x.name)} · ${fmt(x.due)}">${frequencyLabel(x, t)} ${icon('pencil')}</button>
+      <div class="flex wrap plan-actions">${action}${btn('stop:' + key, t(x.repeat ? 'stop' : 'erase'), 'dim')}</div>
+    </div>`
+  }
+  const visible = items.slice(0, 5).map(row).join('')
+  if (items.length <= 5) return visible
+  const id = 'more-' + (incoming ? 'income' : 'bills') + '-' + month + cur
+  return (
+    visible +
+    `<details id="${id}" ${$(id)?.open ? 'open' : ''}><summary>${t('moreDates')} · ${items.length - 5}</summary>${items.slice(5).map(row).join('')}</details>`
+  )
+}
 function planView({ income, spent }) {
   const items = plans(),
     reserve = items.reduce((n, x) => n + (x.paid ? 0 : x.amount), 0)
   return `<section><h2>${t('planned')}</h2><div class="flex wrap"><small>${t('reserve')} · ${money(reserve)}</small><small>${t('available')} · ${money(income - spent - reserve)}</small></div>
- ${items.map((x) => `<div class="row wrap"><div class="grow" style="min-width:110px">${esc(x.name)}<small>${fmt(x.due)}${x.repeat ? ' · ' + t('repeat') : ''}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b><div style="width:100%" class="flex wrap">${x.paid ? '<span class="dim">✓ ' + t('paid') + '</span>' : btn('settle:' + x.id, t('mark'))}${btn('stop:' + x.id, t(x.repeat ? 'stop' : 'erase'), 'dim')}</div></div>`).join('')}
+ ${planRows(items, false)}
  <div class="flex wrap">${btn('bill', '＋ ' + t('bill'))}</div></section>`
 }
 function incomeView() {
   const entries = plans(true),
     due = entries.reduce((n, x) => n + (x.paid ? 0 : x.amount), 0)
-  return `<section><h2>${t('monthly')}</h2>${entries.length ? '<small>' + t('expected') + ' · ' + money(due) + '</small>' : ''}
- ${entries.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${fmt(x.due)}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b><div class="flex wrap" style="width:100%">${x.paid ? '<span>✓ ' + t('received') + '</span>' : btn('receive:' + x.id, t('receive'))}${btn('stop:' + x.id, t('stop'), 'dim')}</div></div>`).join('')}
+  return `<section><h2>${t('plannedIncome')}</h2>${entries.length ? '<small>' + t('expected') + ' · ' + money(due) + '</small>' : ''}
+ ${planRows(entries, true)}
  ${btn('regular', '＋ ' + t('regular'))}</section>`
+}
+function editFrequency(id, date) {
+  const plan = book.plans?.find((p) => p.id === id && p.cur === cur)
+  if (!plan) return
+  const item = plans(plan.kind === 'regular').find((p) => p.id === id && p.due === date)
+  if (!item) return
+  const current = schedule(item)
+  const longDate = (d) => fmt(d, { day: 'numeric', month: 'long', year: 'numeric' })
+  const stop = item.next?.length === 7 ? item.next + '-01' : item.next
+  $('modal').innerHTML = `<form id="entry">
+    <h2>${t('editFrequency')}</h2>
+    <p class="schedule-name">${esc(plan.name)} · ${money(plan.amount)}</p>
+    <small>${t('applyFrom')} ${longDate(date)}</small>
+    ${stop ? '<small>' + t('applyUntil') + ' · ' + longDate(stop) + '</small>' : ''}
+    <input type="hidden" name="date" value="${date}">
+    ${scheduleFields(current, t)}
+    <small class="schedule-hint">${t('changeHint')}</small>
+    <div class="flex">${btn('close', t('cancel'))}<button class="primary">${t('save')}</button></div></form>`
+  const editor = $('entry')
+  wireSchedule(editor, t, fmt, stop)
+  editor.onsubmit = (e) => {
+    e.preventDefault()
+    const config = schedule(Object.fromEntries(new FormData(editor)))
+    if (!config) return alert(t('error'))
+    if (JSON.stringify(config) !== JSON.stringify(current)) {
+      changeSchedule(plan, date, config)
+      put(localKeys.book, book)
+    }
+    $('modal').close()
+    render()
+  }
+  $('modal').showModal()
 }
 function actions(a, id, vDate) {
   if (a === 'credit')
     for (const x of monthlyLedger(book, month, cur, page).rows)
       if (x.minutes && !x.credited && wage(x) > 0) setCredit(x, true)
   if (a === 'settle' || a === 'receive') {
-    const x = plans(a === 'receive').find((z) => z.id === id)
+    const x = plans(a === 'receive').find((z) => z.id === id && z.due === vDate)
     if (x && !x.paid)
       book.rows.unshift({
         cur,
@@ -219,8 +276,11 @@ function actions(a, id, vDate) {
       })
   }
   if (a === 'stop') {
-    const x = book.plans.find((z) => z.id === id)
-    if (x && confirm(t(x.kind === 'regular' ? 'stopIncome' : 'stopQ'))) x.stop = month
+    const x = book.plans?.find((z) => z.id === id && z.cur === cur)
+    if (!x || !validDate(vDate) || (x.stop && x.stop <= vDate)) return
+    const from = fmt(vDate, { day: 'numeric', month: 'long', year: 'numeric' })
+    if (!confirm(t('stopQ').replace('{0}', from))) return
+    x.stop = vDate
   }
   if (a === 'undo' && confirm(t('undo')))
     setCredit(
@@ -476,21 +536,17 @@ function form(k, id, transactionType = 'expense') {
              '</div></div>' +
              num('rate', '') +
              '<div class="shift-preview" id="result" aria-live="polite"></div>'
-           : k === 'regular'
-             ? num('sum', '', '0.01') + '<small>' + t('repeat') + '</small>'
-             : plan
-               ? num('sum', '', '0.01') +
-                 '<label class="flex">' +
-                 t('repeat') +
-                 '<input style="width:22px;height:22px" name="repeat" type="checkbox" ></label>'
-               : '<label>' +
-                 t('type') +
-                 '<select name="type">' +
-                 opts(['expense', 'income'], transactionType, t) +
-                 '</select></label>' +
-                 num('sum', '', '0.01'))
+           : plan
+             ? num('sum', '', '0.01') + scheduleFields({ frequency: k === 'regular' ? 'monthly' : 'once' }, t)
+             : '<label>' +
+               t('type') +
+               '<select name="type">' +
+               opts(['expense', 'income'], transactionType, t) +
+               '</select></label>' +
+               num('sum', '', '0.01'))
  }
  <div class="flex">${btn('close', t('cancel'))}<button class="primary">${t('save')}</button></div></form>`
+  if (plan) wireSchedule($('entry'), t, fmt)
   if (task) {
     const f = $('entry').elements
     const refresh = () => {
@@ -599,6 +655,8 @@ function form(k, id, transactionType = 'expense') {
     } else {
       if (limit) book.limits[cur + month] = Math.round(f.limit * 100)
       else if (plan) {
+        const config = schedule(f)
+        if (!config) return alert(t('error'))
         if (page === 'cal') sel = f.date
         month = f.date.slice(0, 7)
         ;(book.plans ??= []).push({
@@ -608,7 +666,8 @@ function form(k, id, transactionType = 'expense') {
           name,
           amount: Math.round(f.sum * 100),
           kind: k,
-          repeat: k === 'regular' || !!f.repeat,
+          repeat: config.frequency !== 'once',
+          ...config,
         })
       } else {
         month = f.date.slice(0, 7)
@@ -811,6 +870,7 @@ document.addEventListener('click', (e) => {
     sel = iso(d)
     month = sel.slice(0, 7)
   }
+  if (a === 'frequency') return editFrequency(id, b.dataset.a.split(':')[2])
   if (a === 'tx') return form('tx', undefined, v)
   if (['new', 'shift', 'limit', 'edit', 'bill', 'regular'].includes(a))
     return form(a === 'edit' ? 'new' : a, id)

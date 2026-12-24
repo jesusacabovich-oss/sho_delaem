@@ -364,6 +364,7 @@ async function run(browser, telegram) {
   await click('tx')
   assert.equal(await page.inputValue('#entry select[name=type]'), 'expense')
   await click('close')
+  await require('./check-schedules.cjs')(page, telegram)
   assert.deepEqual(errors, [])
   await page.close()
 }
@@ -379,7 +380,7 @@ async function run(browser, telegram) {
       await run(browser, telegram)
       console.log(
         'PASS',
-        'Budget quick add,',
+        'Scheduled payments and income, budget quick add,',
         telegram
           ? 'Intervals, cloud sync and Telegram reminders'
           : 'Local intervals, settings, navigation, rates',

@@ -1,3 +1,5 @@
+import { occurrences, schedule } from './recurrence.js'
+
 export const curr = ['UAH', 'EUR', 'USD', 'PLN']
 export const legacy = 'EUR UAH USD GBP PLN CHF RUB CAD AUD CZK RON SEK NOK DKK TRY GEL KZT MDL'.split(' ')
 export const iso = (d) =>
@@ -107,27 +109,33 @@ export function monthlyLedger(book, month, currency, page) {
 }
 
 export function monthlyPlans(book, month, currency, incoming) {
-  const end = new Date(+month.slice(0, 4), +month.slice(5), 0).getDate()
-  const paid = new Set(
-    book.rows
-      .filter((r) => r.plan != null && r.cur === currency && r.date.startsWith(month))
-      .map((r) => r.plan),
-  )
-  return (book.plans || [])
-    .filter(
-      (x) =>
-        (x.kind === 'regular') === incoming &&
-        x.cur === currency &&
-        x.date.slice(0, 7) <= month &&
-        (x.repeat || x.date.startsWith(month)) &&
-        (!x.stop || month < x.stop),
-    )
-    .map((x) => ({
-      ...x,
-      due: month + '-' + String(Math.min(end, +x.date.slice(8))).padStart(2, '0'),
-      paid: paid.has(x.id),
-    }))
-    .sort((a, b) => a.due.localeCompare(b.due))
+  const payments = new Map()
+  for (const row of book.rows) {
+    if (row.plan == null || row.cur !== currency || !row.date.startsWith(month)) continue
+    if (!payments.has(row.plan)) payments.set(row.plan, new Map())
+    payments.get(row.plan).set(row.date, row)
+  }
+  const items = []
+  for (const plan of book.plans || []) {
+    if ((plan.kind === 'regular') !== incoming || plan.cur !== currency) continue
+    const rows = payments.get(plan.id)
+    for (const { due, rule, next } of occurrences(plan, month)) {
+      const config = schedule(rule)
+      // Older plans had a single payment per month, even if its date differed.
+      const legacy = !rule.frequency
+      const payment = rows?.get(due) || (legacy ? rows?.values().next().value : null)
+      items.push({
+        ...plan,
+        ...config,
+        repeat: config.frequency !== 'once',
+        due,
+        next,
+        paid: !!payment,
+        payment,
+      })
+    }
+  }
+  return items.sort((a, b) => a.due.localeCompare(b.due))
 }
 
 // Currency amounts are integer minor units. Round only after combining them.
