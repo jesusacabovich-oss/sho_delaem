@@ -2,6 +2,7 @@
 const { chromium } = require('playwright')
 const { seriesData, checkSeries } = require('./check-series.cjs')
 const { pinData, checkShiftPins } = require('./check-shift-pins.cjs')
+const dailyAgenda = require('./check-agenda.cjs')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const root = path.join(__dirname, '..')
@@ -112,7 +113,8 @@ async function run(browser, telegram, scenario) {
       window.testDocument = { rev: 1, payload: JSON.stringify(data) }
       if (!localStorage.length) {
         localStorage.setItem('planner.accounts.v3', JSON.stringify(data.book))
-        if (data.tasks.length) localStorage.setItem('planner.offline.v2', JSON.stringify({ tasks: data.tasks }))
+        if (data.tasks.length)
+          localStorage.setItem('planner.offline.v2', JSON.stringify({ tasks: data.tasks }))
         localStorage.setItem('planner.prefs.v3', JSON.stringify({ month: data.month }))
       }
     },
@@ -124,6 +126,13 @@ async function run(browser, telegram, scenario) {
   const close = () => click('close-settings')
   const visible = (selector) => page.waitForSelector(selector)
   await visible('#open-settings')
+  assert.deepEqual(
+    await page.locator('nav button').evaluateAll((buttons) => buttons.map((b) => b.dataset.a)),
+    ['nav:cal', 'nav:work', 'nav:budget'],
+  )
+  assert.equal(await page.getAttribute('nav .active', 'data-a'), 'nav:cal')
+  await visible('.pick.now')
+  assert.equal(await page.isVisible('#month-summary'), false)
   assert.equal(requests, 0)
   if (scenario) {
     await scenario.check(page, telegram)
@@ -132,7 +141,9 @@ async function run(browser, telegram, scenario) {
     return
   }
   if (telegram) {
-    await page.waitForFunction(() => document.querySelector('#month')?.value === '2026-03')
+    await page.waitForFunction(() => window.testLinked)
+    await visible('.pick.now')
+    await page.click('.day-add summary')
     await click('new')
     await page.fill('input[name=name]', 'Встреча с друзьями')
     const start = page.locator('input[name=time]')
@@ -159,8 +170,9 @@ async function run(browser, telegram, scenario) {
     assert.ok(!('endTime' in lastReminder[0]))
     assert.equal(await page.evaluate(() => JSON.parse(window.testDocument.payload).tasks[0].endTime), '20:00')
     assert.match(await page.innerText('#app'), /17:00–20:00/)
-    await page.fill('#month', lastReminder[0].date.slice(0, 7))
-    await click('nav:tasks')
+    assert.equal(await page.getAttribute('.pick.now', 'data-a'), 'day:' + lastReminder[0].date)
+    await click('task-list')
+    assert.ok(await page.isVisible('.task-list'))
     assert.match(await page.innerText('#app'), /17:00–20:00/)
     await click('nav:cal')
     assert.doesNotMatch(await page.innerText('.agenda .legend'), /Сегодня/)
@@ -185,7 +197,7 @@ async function run(browser, telegram, scenario) {
     await page.click('#entry .primary')
     await page.waitForFunction(() => !('endTime' in JSON.parse(window.testDocument.payload).tasks[0]))
     assert.equal(await page.innerText('.task-clock'), '17:00')
-    await click('nav:overview')
+    await click('nav:cal')
     await open()
     await click('cloud-google')
     await page.waitForFunction(() => window.testLink)
@@ -233,7 +245,7 @@ async function run(browser, telegram, scenario) {
     await visible('#quotes .quote')
     assert.equal(requests, 4)
     await close()
-    for (const name of ['tasks', 'cal', 'work', 'budget', 'overview']) {
+    for (const name of ['work', 'budget', 'cal']) {
       await click('nav:' + name)
       assert.equal(
         await page
@@ -285,7 +297,10 @@ async function run(browser, telegram, scenario) {
     await page.waitForFunction(() => document.querySelector('.income .value').textContent.includes('10,01'))
     assert.equal(await page.locator('input[type=file]').count(), 0)
     await page.setViewportSize({ width: 320, height: 680 })
-    await click('nav:overview')
+    await click('nav:cal')
+    await click('nav:cal')
+    await visible('.pick.now')
+    await page.click('.day-add summary')
     await click('new')
     await page.fill('input[name=name]', 'Test')
     await page.fill('input[name=time]', '09:35')
@@ -398,6 +413,7 @@ async function run(browser, telegram, scenario) {
     await click('next')
   }
   await click('day:2026-04-13')
+  await page.click('.day-add summary')
   await click('shift')
   assert.equal(await page.inputValue('[name=date]'), '2026-04-13')
   await page.fill('[name=project]', 'Смена в кафе')
@@ -428,6 +444,8 @@ async function run(browser, telegram, scenario) {
   })
   try {
     for (const telegram of [false, true]) {
+      await run(browser, telegram, dailyAgenda)
+      console.log('PASS Selected-day sections and adding the first entry', telegram ? 'cloud stub' : 'local')
       await run(browser, telegram, { data: pinData(telegram), check: checkShiftPins })
       console.log('PASS Shift markers and remaining hours', telegram ? 'cloud stub' : 'local')
       await run(browser, telegram, { data: { book: seriesData, light: !telegram }, check: checkSeries })

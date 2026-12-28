@@ -3,7 +3,7 @@ import { openSeries, seriesButton } from './series.js'
 import { changeAbsence, dayType, monthSchedule, shiftFor, validRotation } from './rotations.js?v=work2'
 import { openAbsence, openRotation, rotationPanel } from './rotation-form.js?v=work2'
 import { frequencyLabel, scheduleFields, wireSchedule } from './schedule-form.js'
-import { calendarShareButton, openPlanShare } from './share.js'
+import { calendarShareButton, openPlanShare } from './share.js?v=agenda5'
 import { clockText, reminderChange, sameReminder } from './task-time.js'
 import {
   read,
@@ -13,7 +13,7 @@ import {
   validateSnapshot,
   saveRevision,
 } from './storage.js?v=work2'
-import { langs, translate } from './i18n.js?v=shifts4'
+import { langs, translate } from './i18n.js?v=agenda5'
 import {
   curr,
   iso,
@@ -36,8 +36,8 @@ const telegramMode = !!(window.telegramLoginUrl && tg?.initData && tg.initDataUn
 const localKeys = storageKeys(telegramMode ? '.tg.' + tg.initDataUnsafe.user.id : '')
 const guest = (old = false) => readDevice(old ? storageKeys() : localKeys)
 let { lang, cur, light, month, tasks, pending, lastBatch, pendingZone, book } = guest()
-let page = 'overview',
-  filter = 'today',
+let page = 'cal',
+  taskFilter = '',
   sel = today()
 const t = (k) => translate(lang, k)
 const taskClock = (x) => esc(clockText(x.time || (x.date ? '09:00' : ''), x.endTime))
@@ -104,7 +104,10 @@ function stat(key, amount) {
         aria-label="${t(key === 'income' ? 'addIncome' : 'addExpense')}">${icon('plus')}</button>`
   return `<section class="stat ${key}"><div class="flex dim">${t(key)}${action}</div><div class="value">${money(amount)}</div></section>`
 }
-function calendar(ledger) {
+function calendar() {
+  // Opening the planner on today must not overwrite the saved accounting period.
+  const month = sel.slice(0, 7)
+  const ledger = monthlyLedger(book, month, cur, 'cal')
   const d = new Date(sel + 'T12:00'),
     y = d.getFullYear(),
     m = d.getMonth(),
@@ -166,61 +169,124 @@ function calendar(ledger) {
     const label = [fmt(dt), ...events.map(([, key]) => t(key))].join(', ')
     cells += `<button data-a="day:${dt}" class="${dt === sel ? 'pick' : ''} ${dt === now ? 'now' : ''}" aria-pressed="${dt === sel}" aria-label="${label}">${j}<span class="pins">${events.map(([color]) => marker(color)).join('')}</span></button>`
   }
-  const empty = '<small class="nothing">' + t('empty') + '</small>'
-  return `<div class="cols agenda"><section>
+  const toggle = taskFilter ? icon('cal') + t('backToDay') : icon('tasks') + t('allTasks')
+  const content = taskFilter
+    ? taskView()
+    : selectedDay({ dayTasks, dayShifts, dayAbsences, dayPaydays, dayIncome, dayBills, restDay })
+  return `${monthSummary(ledger, bills, month)}
+ <div class="cols agenda"><section>
  <div class="flex"><button aria-label="${t('prev')}" data-a="prev">‹</button><h2>${fmt(sel, { month: 'long', year: 'numeric' })}</h2><button aria-label="${t('next')}" data-a="next">›</button></div>
  <div class="grid">${cells}</div>
  <div class="flex wrap legend">${legend}</div>
- ${calendarShareButton(t)}</section>
- <section><h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
- <div class="flex group"><b>${t('tasks')}</b>${btn('new', '＋ ' + t('new'))}</div>
- ${dayTasks.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b class="task-clock">${taskClock(x)}</b></div>`).join('') || empty}
- <div class="flex group"><b>${t('shifts')}</b>${btn('rotation', t('cycle'))}${btn('shift', '＋ ' + t('shift'))}</div>
- ${
-   dayShifts
-     .map((x) => {
-       const hours = x.from && x.to ? esc(x.from) + '–' + esc(x.to) + ' · ' : ''
-       if (x.planned)
-         return `<div class="row calendar-shift planned-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small><small>${t('byRotation')}</small></div><div class="shift-actions">${btn('record-shift:' + x.rotationId + ':' + x.startDate, t('recordShift'))}${btn('absence:' + x.rotationId + ':' + x.startDate, t('absenceTitle'))}</div></div>`
-       return `<div class="row calendar-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small></div><b>${x.credited ? '✓ ' + t('credited') : money(wage(x))}</b></div>`
-     })
-     .join('') ||
-   (dayAbsences.length ? '' : restDay ? '<small class="nothing">' + t('dayOff') + '</small>' : empty)
- }
- ${dayAbsences.map((x) => `<div class="row calendar-absence"><div class="grow">${t(x.type)}<small>${esc(x.name)}</small></div>${btn('absence:' + x.rotationId + ':' + x.date, t('editRotation'))}</div>`).join('')}
- <div class="flex group"><b>${t('income')}</b>${btn('regular', '＋ ' + t('regular'))}</div>
- ${dayPaydays.map((x) => `<div class="row calendar-payday"><div class="grow">${t(x.kind)}<small>${esc(x.name)} · ${t('byRotation')}</small></div></div>`).join('')}
- ${dayIncome.map((x) => `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id + ':' + x.due, t('receive'))}</div>`).join('') || (dayPaydays.length ? '' : empty)}
- <div class="flex group"><b>${t('payments')}</b>${btn('bill', '＋ ' + t('bill'))}</div>
- ${dayBills.map((x) => `<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}<small>${x.paid ? '✓ ' + t('paid') : t('reserve')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid ? '' : btn('settle:' + x.id + ':' + x.due, t('mark'))}</div>`).join('') || empty}</section></div>`
+ <div class="calendar-actions">
+   <button type="button" class="calendar-share" data-a="task-list" aria-controls="calendar-content">${toggle}</button>
+   ${calendarShareButton(t)}
+ </div></section>
+ <section id="calendar-content" class="${taskFilter ? 'task-list' : 'day-agenda'}">${content}</section></div>`
+}
+
+function selectedDay({ dayTasks, dayShifts, dayAbsences, dayPaydays, dayIncome, dayBills, restDay }) {
+  const taskRows = dayTasks.map(
+    (x) =>
+      `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s>' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small></button><b class="task-clock">${taskClock(x)}</b></div>`,
+  )
+  const shiftRows = dayShifts.map((x) => {
+    const hours = x.from && x.to ? esc(x.from) + '–' + esc(x.to) + ' · ' : ''
+    if (x.planned)
+      return `<div class="row calendar-shift planned-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small><small>${t('byRotation')}</small></div><div class="shift-actions">${btn('record-shift:' + x.rotationId + ':' + x.startDate, t('recordShift'))}${btn('absence:' + x.rotationId + ':' + x.startDate, t('absenceTitle'))}</div></div>`
+    return `<div class="row calendar-shift"><div class="grow">${esc(x.name)}<small>${hours}${duration(x.minutes, true)}</small></div><b>${x.credited ? '✓ ' + t('credited') : money(wage(x))}</b></div>`
+  })
+  const absenceRows = dayAbsences.map(
+    (x) =>
+      `<div class="row calendar-absence"><div class="grow">${t(x.type)}<small>${esc(x.name)}</small></div>${btn('absence:' + x.rotationId + ':' + x.date, t('editRotation'))}</div>`,
+  )
+  const paydayRows = dayPaydays.map(
+    (x) =>
+      `<div class="row calendar-payday"><div class="grow">${t(x.kind)}<small>${esc(x.name)} · ${t('byRotation')}</small></div></div>`,
+  )
+  const incomeRows = dayIncome.map(
+    (x) =>
+      `<div class="row wrap"><div class="grow">${esc(x.name)}<small>${t(x.paid ? 'received' : 'expected')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--green)">+ ${money(x.amount)}</b>${x.paid ? '' : btn('receive:' + x.id + ':' + x.due, t('receive'))}</div>`,
+  )
+  const billRows = dayBills.map(
+    (x) =>
+      `<div class="row wrap"><div class="grow" style="min-width:100px">${esc(x.name)}<small>${x.paid ? '✓ ' + t('paid') : t('reserve')}${x.repeat ? ' · ' + frequencyLabel(x, t) : ''}</small></div><b style="color:var(--red)">− ${money(x.amount)}</b>${x.paid ? '' : btn('settle:' + x.id + ':' + x.due, t('mark'))}</div>`,
+  )
+  const groups = [
+    { key: 'tasks', actions: ['new'], rows: taskRows, progress: taskProgress(dayTasks) },
+    { key: 'shifts', actions: ['rotation', 'shift'], rows: [...shiftRows, ...absenceRows] },
+    { key: 'income', actions: ['regular'], rows: [...paydayRows, ...incomeRows] },
+    { key: 'payments', actions: ['bill'], rows: billRows },
+  ]
+  const dayOff = restDay && !dayShifts.length && !dayAbsences.length
+  return dayAgenda(groups, dayOff)
+}
+
+function taskProgress(day) {
+  if (!day.length) return ''
+  const done = day.filter((x) => x.done).length
+  const toggle =
+    day.length > 1
+      ? `<button type="button" class="link" data-a="fold" aria-expanded="${!folded}">${t(folded ? 'expand' : 'collapse')} ${folded ? '▾' : '▴'}</button>`
+      : ''
+  return `<div class="flex day-progress"><small>${t('done')} · ${done} / ${day.length}</small>${toggle}</div>
+    <div class="track"><div style="width:${(100 * done) / day.length}%"></div></div>`
+}
+
+function dayAgenda(groups, dayOff) {
+  const title = `<h2>${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>`
+  const sections = []
+  const options = []
+  for (const { key, actions, rows, progress = '' } of groups) {
+    // When the header is hidden its actions move to the date menu.
+    if (!rows.length) {
+      for (const action of actions) {
+        options.push(btn(action, t(action === 'rotation' ? 'createRotation' : action)))
+      }
+      continue
+    }
+    const shortcuts = actions.map((action) =>
+      btn(action, action === 'rotation' ? t('cycle') : '＋ ' + t(action)),
+    )
+    sections.push(
+      `<div class="flex group" data-group="${key}"><b>${t(key)}</b>${shortcuts.join('')}</div>`,
+      progress,
+    )
+    if (key !== 'tasks' || !folded || rows.length === 1) sections.push(rows.join(''))
+  }
+  const header = options.length
+    ? `<details class="day-add">
+         <summary class="flex">${title}<span aria-label="${t('addEntry')}" role="img">${icon('plus')}</span></summary>
+         <div class="day-options">${options.join('')}</div>
+       </details>`
+    : title
+  return header + (dayOff ? `<small class="day-off">${t('dayOff')}</small>` : '') + sections.join('')
 }
 let folded = false
+let summaryOpen = false
 function taskView() {
   const now = today()
-  let day = tasks.filter((x) => x.date === now),
-    n = day.filter((x) => x.done).length,
-    pct = Math.round((100 * n) / (day.length || 1))
-  let list = tasks
-    .filter((x) =>
-      filter === 'cal'
-        ? x.date === sel
-        : filter === 'today'
-          ? x.date === now
-          : filter === 'done'
-            ? x.done
-            : true,
-    )
+  const list = tasks
+    .filter((x) => (taskFilter === 'today' ? x.date === now : taskFilter === 'done' ? x.done : true))
     .sort(
       (a, b) =>
         Number(a.done) - Number(b.done) ||
         ((a.date || 'z') + (a.time || '09:00')).localeCompare((b.date || 'z') + (b.time || '09:00')),
     )
-  return `<section><div class="flex"><div><small class="cap">${t('day')}</small><h2>${fmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</h2><small>${t('done')} · ${n} / ${day.length}</small></div><div class="ring" style="background:conic-gradient(#439cff ${pct}%,var(--ctrl) 0)"><b>${pct}%</b></div></div>
- <div class="tabs">${['today', 'all', 'done'].map((k) => btn('filter:' + k, t(k), filter === k ? 'active' : '')).join('')}</div>
-
- ${list.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small><small style="color:var(--blue)">${fmt(x.date)} ${taskClock(x)}</small></button>${btn('delete:' + x.id, '×', 'remove')}</div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
- ${btn('new', '＋ ' + t('new'))}
- ${!window.telegramLoginUrl && lastBatch.length ? btn('retry', t('retry')) : ''}</section>`
+  return `<div class="flex wrap"><h2>${t('tasks')}</h2>${btn('new', '＋ ' + t('new'))}</div>
+ <div class="tabs">${['all', 'today', 'done'].map((k) => btn('filter:' + k, t(k), taskFilter === k ? 'active' : '')).join('')}</div>
+ ${
+   list
+     .map(
+       (x) => `<div class="row">
+   <button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button>
+   <button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}<small>${esc(x.note)}</small><small class="task-clock">${fmt(x.date)} ${taskClock(x)}</small></button>
+   <button type="button" class="remove" aria-label="${t('deleteTask')} · ${esc(x.title)}" data-a="delete:${x.id}">×</button>
+ </div>`,
+     )
+     .join('') || '<div class="empty">' + t('empty') + '</div>'
+ }
+ ${!window.telegramLoginUrl && lastBatch.length ? btn('retry', t('retry')) : ''}`
 }
 function nextId() {
   let n = Date.now()
@@ -233,7 +299,7 @@ function nextId() {
   return n
 }
 function plans(incoming = false) {
-  return monthlyPlans(book, month, cur, incoming)
+  return monthlyPlans(book, page === 'cal' ? sel.slice(0, 7) : month, cur, incoming)
 }
 function planRows(items, incoming) {
   function row(x) {
@@ -370,23 +436,17 @@ function actions(a, id, vDate) {
   }
   put(localKeys.book, book)
 }
-function summaryView({ mins, potential, income, spent }) {
-  const now = today()
-  const day = tasks
-    .filter((x) => x.date === now)
-    .sort((x, y) => Number(x.done) - Number(y.done) || (x.time || '09:00').localeCompare(y.time || '09:00'))
-  const done = day.filter((x) => x.done).length
-  const remaining = income - spent - plans().reduce((s, x) => s + (x.paid ? 0 : x.amount), 0)
+function monthSummary({ mins, potential, income, spent }, bills, period) {
+  if (!summaryOpen) return '<section id="month-summary" hidden></section>'
+  const remaining = income - spent - bills.reduce((s, x) => s + (x.paid ? 0 : x.amount), 0)
   const metric = (key, value, dest) =>
-    `<button class="metric" data-a="nav:${dest}"><small>${t(key)}</small><b>${value}</b></button>`
-  const compact = day.length > 1 && folded
-  return `<div class="cols minimal"><section>
- <div class="flex"><h2>${t('today')}</h2><span class="dim">${fmt(today())}</span></div>
- ${day.length ? `<div class="flex"><small>${t('done')} · ${done} / ${day.length}</small>${day.length > 1 ? btn('fold', t(compact ? 'expand' : 'collapse') + (compact ? ' ▾' : ' ▴')) : ''}</div><div class="track"><div style="background:var(--blue);width:${(100 * done) / day.length}%"></div></div>` : ''}
- ${compact ? '' : day.map((x) => `<div class="row"><button aria-label="${t('done')}" aria-pressed="${x.done}" class="check ${x.done ? 'yes' : ''}" data-a="toggle:${x.id}">${x.done ? '✓' : ''}</button><button class="grow" data-a="edit:${x.id}">${x.done ? '<s class="dim">' + esc(x.title) + '</s>' : esc(x.title)}</button><small class="task-clock">${taskClock(x)}</small></div>`).join('') || '<div class="empty">' + t('empty') + '</div>'}
- <div class="flex wrap">${btn('new', '＋ ' + t('new'))}</div></section>
- <section><h2 style="text-transform:capitalize">${fmt(month + '-01', { month: 'long', year: 'numeric' })}</h2>
- ${metric('workedHours', duration(mins), 'work')}${metric('potential', money(potential), 'work')}${metric('available', money(remaining), 'budget')}</section></div>`
+    `<button class="metric" data-a="report:${dest}"><small>${t(key)}</small><b>${value}</b></button>`
+  return `<section id="month-summary">
+    <div class="flex wrap"><h2>${t('monthSummary')}</h2><input id="month" aria-label="${t('month')}" type="month" value="${period}"></div>
+    ${metric('workedHours', duration(mins), 'work')}
+    ${metric('potential', money(potential), 'work')}
+    ${metric('available', money(remaining), 'budget')}
+  </section>`
 }
 function financeView(ledger) {
   const { rows, mins, pay, potential, income, spent, limit, periods } = ledger
@@ -440,10 +500,8 @@ function refreshRateViews() {
 }
 
 function pageView() {
-  if (page === 'tasks') return taskView()
+  if (page === 'cal') return calendar()
   const ledger = monthlyLedger(book, month, cur, page)
-  if (page === 'cal') return calendar(ledger)
-  if (page === 'overview') return summaryView(ledger)
   balances = ledger.amounts
   return financeView(ledger)
 }
@@ -456,14 +514,15 @@ function render() {
     '<h2>' +
     t('planner') +
     '.</h2><nav>' +
-    ['overview', 'tasks', 'cal', 'work', 'budget']
+    ['cal', 'work', 'budget']
       .map((k) => btn('nav:' + k, icon(k) + t(k), page === k ? 'active' : ''))
       .join('') +
     '</nav>'
-  const period =
-    page === 'tasks' || page === 'cal'
-      ? ''
-      : `<input id="month" aria-label="${t('month')}" type="month" value="${month}">`
+  let period = ''
+  if (page === 'cal')
+    period = `<button type="button" class="summary-toggle" data-a="summary" aria-controls="month-summary" aria-expanded="${summaryOpen}">${t('summary')}<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></button>`
+  if (page === 'work' || page === 'budget')
+    period = `<input id="month" aria-label="${t('month')}" type="month" value="${month}">`
   $('app').innerHTML = `<header><h1>${t(page)}</h1>
    <div class="flex tools">${period}${settingsButton(t)}</div>
   </header>
@@ -632,7 +691,7 @@ function form(k, id, transactionType = 'expense', planned = null) {
     shift = k === 'shift',
     limit = k === 'limit',
     date = task
-      ? (x.date ?? (page === 'cal' ? sel : today()))
+      ? (x.date ?? (taskFilter ? today() : sel))
       : page === 'cal'
         ? sel
         : month === today().slice(0, 7)
@@ -677,7 +736,7 @@ function form(k, id, transactionType = 'expense', planned = null) {
            presetPicker +
            input('project', 'text', '', 'required maxlength="120"')
          : input(task ? 'name' : 'category', 'text', x.title, 'required maxlength="120"') +
-           input('date', 'date', date, task && page !== 'cal' ? '' : 'required')) +
+           input('date', 'date', date, task && taskFilter ? '' : 'required')) +
        (task
          ? `<div class="flex task-times">
              ${input('time', 'time', x.time, 'aria-describedby="taskDuration"')}
@@ -821,10 +880,11 @@ function form(k, id, transactionType = 'expense', planned = null) {
       tasks = tasks.filter((y) => y.id !== item.id).concat(item)
       if (sameReminder(x, item)) persist()
       else save(item.id)
-      if (page === 'cal' && item.date) {
+      if (!taskFilter && item.date) {
         sel = item.date
         month = sel.slice(0, 7)
-      } else filter = item.date === today() ? 'today' : 'all'
+      } else if ((taskFilter === 'done' && !item.done) || (taskFilter === 'today' && item.date !== today()))
+        taskFilter = 'all'
     } else {
       if (limit) book.limits[cur + month] = Math.round(f.limit * 100)
       else if (plan) {
@@ -1007,6 +1067,8 @@ async function transmit(retry) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]')
   if (!b) return
+  const menu = b.closest('.day-add')
+  if (menu) menu.open = false
   const [a, v] = b.dataset.a.split(':'),
     id = Number(v)
 
@@ -1014,6 +1076,7 @@ document.addEventListener('click', (e) => {
   if (a === 'series') return manageSeries()
   if (a === 'rotation-day') {
     page = 'cal'
+    folded = false
     sel = v
     month = sel.slice(0, 7)
     window.scrollTo(0, 0)
@@ -1032,10 +1095,20 @@ document.addEventListener('click', (e) => {
     sel = month + '-01'
     savePreferences()
   }
-  if (a === 'nav') {
-    if (v === 'overview') filter = 'today'
-    if (v === 'cal' && sel.slice(0, 7) !== month)
+  if (a === 'summary') {
+    summaryOpen = !summaryOpen
+    render()
+    document.querySelector('.summary-toggle').focus({ preventScroll: true })
+    return
+  }
+  if (a === 'nav' || a === 'report') {
+    if (a === 'report') month = sel.slice(0, 7)
+    if (v === 'cal' && page === 'cal') sel = today()
+    else if (v === 'cal' && sel.slice(0, 7) !== month)
       sel = month === today().slice(0, 7) ? today() : month + '-01'
+    summaryOpen = false
+    taskFilter = ''
+    folded = false
     page = v
     window.scrollTo(0, 0)
   }
@@ -1048,16 +1121,22 @@ document.addEventListener('click', (e) => {
       button.setAttribute('aria-pressed', String(button === b))
     return
   }
-  if (a === 'filter') {
-    filter = v
-    folded = false
+  if (a === 'task-list') {
+    taskFilter = taskFilter ? '' : 'all'
+    render()
+    document.querySelector('[data-a="task-list"]').focus({ preventScroll: true })
+    return
   }
+  if (a === 'filter') taskFilter = v
   if (a === 'day') {
+    taskFilter = ''
     sel = v
     month = sel.slice(0, 7)
     folded = false
   }
   if (['prev', 'next'].includes(a)) {
+    taskFilter = ''
+    folded = false
     let d = new Date(sel + 'T12:00')
     d.setDate(1)
     d.setMonth(d.getMonth() + (a === 'prev' ? -1 : 1))
@@ -1088,8 +1167,14 @@ document.addEventListener('change', (e) => {
   const { id, value } = e.target
   if (id === 'lang' && Object.hasOwn(langs, value)) lang = value
   else if (id === 'cur' && curr.includes(value)) cur = value
-  else if (id === 'month') month = validDate(value + '-01') ? value : today().slice(0, 7)
-  else return
+  else if (id === 'month') {
+    month = validDate(value + '-01') ? value : today().slice(0, 7)
+    if (page === 'cal' && !sel.startsWith(month)) {
+      taskFilter = ''
+      sel = today().startsWith(month) ? today() : month + '-01'
+      folded = false
+    }
+  } else return
   savePreferences()
   render()
 })
@@ -1140,7 +1225,7 @@ function loadView(x) {
   ;({ tasks, pending = [], lastBatch = [], book, lang, cur, light } = x)
   pendingZone = x.pendingZone || ''
   if (/^\d{4}-\d{2}$/.test(x.month)) month = x.month
-  if (!sel.startsWith(month)) sel = month + '-01'
+  if (page !== 'cal' && !sel.startsWith(month)) sel = month + '-01'
 }
 function drawStatus() {
   // Reminder delivery and the Telegram close guard must also run with settings closed.
@@ -1262,7 +1347,11 @@ function suspend() {
   rev = 0
   $('modal').close()
   loadView(guest())
-  page = 'overview'
+  page = 'cal'
+  sel = today()
+  taskFilter = ''
+  summaryOpen = false
+  folded = false
   state = 'offline'
   render()
 }

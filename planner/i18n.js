@@ -99,8 +99,12 @@ ratesLast|Курсы валют|Курси валют|Exchange rates|Taux de cha
 night|Следующий день|Наступний день|Next day|Jour suivant
 removePaid|Удалить смену и связанный доход?|Видалити зміну й відповідний дохід?|Delete shift and related income?|Supprimer la session et son revenu ?
 planner|Планер|Планер|Planner|Agenda
-overview|Обзор|Огляд|Overview|Aperçu
+summary|Сводка|Зведення|Summary|Bilan
+monthSummary|За месяц|За місяць|Monthly summary|Bilan du mois
 tasks|Задачи|Завдання|Tasks|Tâches
+allTasks|Все задачи|Усі завдання|All tasks|Toutes les tâches
+backToDay|К дате|До дати|Back to day|Voir le jour
+deleteTask|Удалить задачу|Видалити завдання|Delete task|Supprimer la tâche
 work|Работа|Робота|Work|Travail
 budget|Бюджет|Бюджет|Budget|Budget
 hours|Часы|Години|Hours|Heures
@@ -122,6 +126,7 @@ new|Новая задача|Нове завдання|New task|Nouvelle tâche
 name|Название|Назва|Title|Titre
 note|Заметки|Нотатки|Notes|Notes
 date|Дата|Дата|Date|Date
+addEntry|Добавить запись|Додати запис|Add an entry|Ajouter une entrée
 time|Начало|Початок|Start time|Début
 endTime|Окончание|Завершення|End time|Fin
 clearEnd|Без окончания|Без завершення|Remove end time|Retirer la fin

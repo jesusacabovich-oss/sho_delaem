@@ -91,6 +91,7 @@ module.exports = async function checkRotations(page, cloud) {
   await click('prev')
   await click('day:2027-03-02')
   assert.match(await page.innerText('.calendar-absence'), /Больничный/)
+  assert.ok(await page.isVisible('.day-agenda [data-group="shifts"]'))
   assert.equal(await page.locator('.planned-shift').count(), 0)
   await page.click('.calendar-absence button')
   await page.click('[data-kind="off"]')
@@ -101,6 +102,10 @@ module.exports = async function checkRotations(page, cloud) {
   assert.equal(await page.locator('.shift-pin:not(.legend .shift-pin)').count(), 23)
   await click('day:2027-03-06')
   assert.match(await page.innerText('.agenda'), /Выходной по графику/)
+  // The recurring lunch payment is still due on this scheduled day off.
+  assert.equal(await page.locator('.day-agenda .group').count(), 1)
+  assert.ok(await page.isVisible('.day-agenda [data-group="payments"]'))
+  assert.match(await page.innerText('.day-agenda'), /Обед/)
   await click('day:2027-03-03')
   assert.equal(await page.locator('.pick .shift-pin.planned-pin').count(), 1)
   await shot('rotation-calendar')

@@ -8,7 +8,7 @@ const copyIcon = icon('M9 8h11v13H9zM15 5V3H4v13h2')
 const closeIcon = icon('M6 6l12 12M6 18 18 6')
 
 export function calendarShareButton(t) {
-  return `<button type="button" class="calendar-share" data-a="share-plans" aria-haspopup="dialog">${shareIcon}${t('sharePlans')}</button>`
+  return `<button type="button" class="calendar-share" data-a="share-plans" aria-label="${t('sharePlans')}" aria-haspopup="dialog">${shareIcon}${t('planShare')}</button>`
 }
 
 // Keep only the selected snapshot in memory. All messaging actions require a

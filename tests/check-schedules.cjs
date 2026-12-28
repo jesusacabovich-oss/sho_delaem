@@ -105,6 +105,7 @@ module.exports = async function checkSchedules(page, cloud) {
   assert.deepEqual(await dates('settle'), [])
   await click('nav:cal')
   await click('day:2026-04-05')
+  await page.click('.day-add summary')
   await click('bill')
   assert.equal(await field('date').inputValue(), '2026-04-05')
   await field('category').fill('Обед')

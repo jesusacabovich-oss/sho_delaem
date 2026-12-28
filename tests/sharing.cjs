@@ -72,6 +72,7 @@ async function run(browser) {
     return page
   }
   const sender = await newPage()
+  await sender.clock.setFixedTime(new Date('2026-03-09T12:00:00Z'))
   await sender.addInitScript(
     ({ tasks, book }) => {
       localStorage.setItem('planner.offline.v2', JSON.stringify({ tasks, pending: [], lastBatch: [] }))
@@ -111,7 +112,7 @@ async function run(browser) {
     { tasks, book },
   )
   await sender.goto(site + 'planner.html?tgWebAppData=secret#not-public')
-  await sender.click('[data-a="nav:cal"]')
+  await sender.waitForSelector('[data-a="nav:cal"].active')
   await sender.click('[data-a="day:2026-03-09"]')
   await shot(sender, 'share-calendar')
   await sender.click('[data-a=share-plans]')
