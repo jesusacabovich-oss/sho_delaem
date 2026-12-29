@@ -1,10 +1,11 @@
-import { currencySymbol, langs } from './i18n.js?v=locale7'
+import { currencySymbol, langs } from './i18n.js?v=cleanup8'
 import { curr, legacy } from './finance.js'
 
 const icons = {
   settings:
     'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M10 2h4l.5 2.5 1.7.7L18.3 4 21 6.7l-1.3 2.1.8 1.7 2.5.5v3l-2.5.5-.8 1.7 1.3 2.1-2.7 2.7-2.1-1.3-1.7.8L14 23h-4l-.5-2.5-1.7-.8L5.7 21 3 18.3l1.3-2.1-.8-1.7L1 14v-3l2.5-.5.8-1.7L3 6.7 5.7 4l2.1 1.2 1.7-.7Z',
   close: 'M6 6l12 12M6 18 18 6',
+  chevron: 'M9 6l6 6-6 6',
   light:
     'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   dark: 'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
@@ -44,6 +45,16 @@ export function settingsView({ lang, cur, light, t }) {
   <div class="flex quotes-head"><h3>${t('ratesLast')}</h3>
    <button type="button" data-a="rates" aria-label="${t('refresh')}" title="${t('refresh')}">${icon('refresh')}</button></div>
   <section id="quotes" aria-live="polite"></section>
+  <h3 id="cleanup-title">${t('cleanup')}</h3>
+  <section id="cleanup" aria-labelledby="cleanup-title">
+    ${['balance', 'tasks', 'work']
+      .map(
+        (kind) => `<button type="button" class="cleanup-item flex" data-clear="${kind}">
+      ${t('clear_' + kind)}${icon('chevron')}</button>`,
+      )
+      .join('')}
+  </section>
+  <div id="cleanup-status" role="status"></div>
  </div>`
 }
 

@@ -136,7 +136,7 @@ async function run(browser, telegram, scenario) {
   assert.equal(await page.isVisible('#month-summary'), false)
   assert.equal(requests, 0)
   if (scenario) {
-    await scenario.check(page, telegram)
+    await scenario.check(page, telegram, () => lastReminder)
     assert.deepEqual(errors, [])
     await page.close()
     return
@@ -456,6 +456,14 @@ async function run(browser, telegram, scenario) {
     headless: true,
   })
   try {
+    for (const telegram of [false, true]) {
+      await run(browser, telegram, require('./check-cleanup.cjs'))
+      console.log(
+        'PASS Settings cleanup, cancellation, undo and save guards',
+        telegram ? 'cloud stub' : 'local',
+      )
+    }
+    if (process.argv.includes('--cleanup')) return
     for (const telegram of [false, true]) {
       await run(browser, telegram, locale)
       console.log('PASS Localized month picker and large currency amounts', telegram ? 'cloud stub' : 'local')

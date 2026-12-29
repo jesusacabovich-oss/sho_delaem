@@ -1205,10 +1205,56 @@ body:has(dialog[open]) {
   padding: 10px 12px;
   font-size: 14px;
 }
-#series-confirm {
+#series-confirm,
+#cleanup-confirm {
   color: var(--red);
   background: color-mix(in srgb, var(--red) 12%, var(--panel));
   font-weight: 600;
+}
+#cleanup {
+  padding-block: 4px;
+  scroll-margin-block: 76px 14px;
+}
+.cleanup-item {
+  background: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 0;
+  text-align: left;
+  border-radius: 0;
+}
+.cleanup-item + .cleanup-item {
+  border-top: 1px solid var(--line);
+}
+.cleanup-item svg {
+  width: 17px;
+  color: var(--muted);
+}
+#cleanup h2 {
+  font-size: 18px;
+  margin: 12px 0 4px;
+}
+#cleanup p {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.cleanup-scope {
+  color: var(--blue);
+  font-weight: 600;
+}
+#cleanup .series-controls {
+  margin-bottom: 10px;
+}
+#cleanup-status:not(:empty) {
+  padding: 8px 4px;
+  font-size: 14px;
+  scroll-margin-bottom: 14px;
+}
+#cleanup-status .link {
+  min-height: 44px;
+}
+#settings [role='alert'] {
+  color: var(--red);
 }
 .settings-content button:focus-visible,
 .settings-content select:focus-visible {

@@ -13,7 +13,8 @@ import {
   validateSnapshot,
   saveRevision,
 } from './storage.js?v=work2'
-import { currencySymbol, formatMoney, langs, translate } from './i18n.js?v=locale7'
+import { currencySymbol, formatMoney, langs, translate } from './i18n.js?v=cleanup8'
+import { clearBalance, clearTasks, clearWork, restoreTasks } from './cleanup.js'
 import {
   curr,
   iso,
@@ -28,7 +29,7 @@ import {
   combinedBalance,
 } from './finance.js'
 import { createRateStore } from './rates.js'
-import { settingsButton, settingsView, ratesView } from './settings.js?v=locale7'
+import { settingsButton, settingsView, ratesView } from './settings.js?v=cleanup8'
 const $ = (i) => document.getElementById(i),
   esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   tg = window.Telegram?.WebApp
@@ -652,9 +653,13 @@ function renderSettings() {
 }
 
 const backButton = tg?.isVersionAtLeast?.('6.1') ? tg.BackButton : null
+let clearing = false
 function closeSettings() {
-  $('settings').close()
+  if (!clearing) $('settings').close()
 }
+$('settings').addEventListener('cancel', (event) => {
+  if (clearing) event.preventDefault()
+})
 function openSettings() {
   renderSettings()
   $('settings').showModal()
@@ -674,7 +679,148 @@ $('settings').addEventListener('close', () => {
 
 $('settings').addEventListener('click', (event) => {
   if (event.target.matches('input[readonly]')) event.target.select()
+  const action = event.target.closest('[data-clear]')
+  if (action) previewCleanup(action)
 })
+
+function previewCleanup(action) {
+  const kind = action.dataset.clear
+  const period = page === 'cal' ? sel.slice(0, 7) : month
+  const before = snapshot()
+  const session = ticket
+  const cloud = active
+  const panel = $('cleanup')
+  const menu = Array.from(panel.childNodes)
+  let count, summary, info, change
+  if (kind === 'balance') {
+    const result = clearBalance(book, period, cur)
+    count = result.count
+    change = { book: result.book }
+    summary =
+      fmt(period + '-01', { month: 'long', year: 'numeric' }) +
+      ' · ' +
+      currencySymbol(cur) +
+      ' / ' +
+      t('clearEntries') +
+      ' · ' +
+      count
+    info = t('clearBalanceInfo')
+  } else if (kind === 'tasks') {
+    count = tasks.length
+    change = clearTasks(before)
+    summary = t('tasks') + ' · ' + count
+    info = t('clearTasksInfo')
+  } else if (kind === 'work') {
+    const result = clearWork(book, nextId())
+    count = result.count
+    change = { book: result.book }
+    summary = t('shifts') + ' · ' + result.shifts + ' / ' + t('clearSchedules') + ' · ' + result.schedules
+    info = t('clearWorkInfo')
+  } else return
+  $('cleanup-status').hidden = true
+  panel.innerHTML = `<h2>${t('clear_' + kind)}?</h2>
+    <p class="cleanup-scope">${summary}</p>
+    <p>${count ? info : t('empty')}</p>
+    ${count ? '<small>' + t(cloud ? 'clearCloud' : 'clearLocal') + '</small>' : ''}
+    <div class="flex wrap series-controls">
+      <button type="button" id="cleanup-cancel">${t(count ? 'cancel' : 'seriesBack')}</button>
+      ${count ? '<button type="button" id="cleanup-confirm">' + t('clearConfirm') + '</button>' : ''}
+    </div><small role="alert"></small>`
+  const cancel = $('cleanup-cancel')
+  cancel.onclick = () => {
+    panel.replaceChildren(...menu)
+    $('cleanup-status').hidden = false
+    action.focus({ preventScroll: true })
+  }
+  cancel.focus({ preventScroll: true })
+  panel.scrollIntoView({ block: 'nearest' })
+  if (!count) return
+
+  // The undo button and its snapshot live only in this settings view.
+  async function apply(undo) {
+    const button = $(undo ? 'cleanup-undo' : 'cleanup-confirm')
+    const error = button.closest(undo ? '#cleanup-status' : '#cleanup').querySelector('[role=alert]')
+    if (session !== ticket || active !== cloud) {
+      error.textContent = t('seriesRefresh')
+      return
+    }
+    if (
+      busy ||
+      dirty ||
+      clearing ||
+      delayed?.rev > rev ||
+      (cloud && state !== 'online') ||
+      botState === 'botBusy'
+    ) {
+      error.textContent = t('clearWait')
+      return
+    }
+    const patch = !undo ? change : kind === 'tasks' ? restoreTasks(before, snapshot()) : { book: before.book }
+    if (kind === 'tasks') patch.pendingZone = before.pendingZone || currentZone()
+    clearing = true
+    $('settings').inert = true
+    button.textContent = t('saving')
+    try {
+      await commitCleanup(patch)
+      if (session !== ticket || !button.isConnected) return
+      render()
+      const status = $('cleanup-status')
+      status.innerHTML = `<div class="flex wrap"><span>${t(undo ? 'restored' : 'cleared')}</span>
+        ${undo ? '' : '<button type="button" class="link" id="cleanup-undo">' + t('clearUndo') + '</button>'}
+        </div>${undo ? '' : '<small>' + t('clearUndoHint') + '</small>'}<small role="alert"></small>`
+      if (!undo) $('cleanup-undo').onclick = () => apply(true)
+      status.scrollIntoView({ block: 'nearest' })
+    } catch (e) {
+      button.textContent = t(undo ? 'clearUndo' : 'clearConfirm')
+      error.textContent = t(e.message === 'conflict' ? 'seriesRefresh' : 'fail')
+      error.scrollIntoView({ block: 'nearest' })
+    } finally {
+      clearing = false
+      $('settings').inert = false
+    }
+  }
+  $('cleanup-confirm').onclick = () => apply(false)
+}
+
+// Commit a cleanup before replacing any live data. A stale revision must never
+// erase new entries made on another device while the confirmation was open.
+async function commitCleanup(patch) {
+  const next = { ...snapshot(), ...patch }
+  validateSnapshot(next)
+  if (!active) {
+    const local = guest()
+    const keys = patch.book ? ['book'] : ['tasks', 'pending', 'lastBatch']
+    if (keys.some((key) => JSON.stringify(local[key]) !== JSON.stringify(snapshot()[key])))
+      throw Error('conflict')
+    const key = patch.book ? localKeys.book : localKeys.tasks
+    localStorage.setItem(key, JSON.stringify(patch.book || patch))
+    loadView(next)
+    return
+  }
+  const session = ticket
+  busy = true
+  syncState('saving')
+  try {
+    await saveRevision(F, db, ref, rev, JSON.stringify(next))
+    if (session !== ticket) return
+    rev++
+    loadView(next)
+    state = 'online'
+  } catch (e) {
+    if (session === ticket) state = e.message === 'conflict' ? 'conflict' : 'issue'
+    throw e
+  } finally {
+    if (session === ticket) {
+      busy = false
+      if (delayed) {
+        const d = delayed
+        delayed = null
+        accept(d)
+      }
+      drawStatus()
+    }
+  }
+}
 
 function savePreferences() {
   put(localKeys.preferences, { lang, cur, light, month })

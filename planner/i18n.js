@@ -214,6 +214,23 @@ defaultTime|Без времени задача назначена на 09:00|Б�
 more|Откройте снова для отправки остальных изменений.|Відкрийте знову для надсилання решти змін.|Reopen to send the remaining changes.|Rouvrez pour envoyer la suite.
 nodate|Без даты|Без дати|No date|Sans date
 settings|Настройки|Налаштування|Settings|Réglages
+cleanup|Очистка данных|Очищення даних|Clear data|Effacer des données
+clear_balance|Очистить баланс|Очистити баланс|Clear balance|Réinitialiser le solde
+clear_tasks|Очистить задачи|Очистити завдання|Clear tasks|Effacer les tâches
+clear_work|Очистить работу|Очистити роботу|Clear work data|Effacer les données de travail
+clearBalanceInfo|Удалятся доходы и расходы только за этот месяц в выбранной валюте. Лимит и планы останутся. Подтверждённые операции вернутся в план, а заработок можно будет зачислить снова.|Видаляться доходи й витрати лише за цей місяць у вибраній валюті. Ліміт і плани залишаться. Підтверджені операції повернуться до плану, а заробіток можна буде зарахувати знову.|Only income and expenses for this month and currency will be cleared. Limits and plans stay. Confirmed plans will be pending again, and shift earnings can be credited again.|Seuls les revenus et dépenses de ce mois dans cette devise seront effacés. Les plafonds et prévisions resteront. Les opérations confirmées repasseront en attente et les gains pourront être crédités à nouveau.
+clearTasksInfo|Удалятся все задачи за всё время, включая выполненные и без даты. Напоминания будут отменены после синхронизации с ботом.|Видаляться всі завдання за весь час, зокрема виконані й без дати. Нагадування буде скасовано після синхронізації з ботом.|All tasks from all dates, including completed and undated tasks, will be deleted. Reminders will be cancelled when the bot syncs.|Toutes les tâches, y compris les tâches terminées et sans date, seront supprimées. Les rappels seront annulés lors de la synchronisation avec le bot.
+clearWorkInfo|Удалятся смены и графики за всё время во всех валютах, включая отметки выходных, больничных и выплат. Зачисленный заработок сохранится в доходах. Незачисленный заработок исчезнет.|Видаляться зміни й графіки за весь час в усіх валютах, включно з вихідними, лікарняними й датами виплат. Зарахований заробіток залишиться в доходах. Незарахований заробіток зникне.|All shifts and schedules in all currencies will be deleted, including days off, sick leave and pay dates. Credited earnings stay in income. Uncredited earnings will be lost.|Tous les postes et plannings seront supprimés pour toutes les devises, y compris les congés, arrêts maladie et dates de paie. Les gains crédités resteront dans les revenus. Les gains non crédités seront perdus.
+clearEntries|Операции|Операції|Transactions|Opérations
+clearSchedules|Графики|Графіки|Schedules|Plannings
+clearCloud|Изменение затронет все устройства этого аккаунта.|Зміна торкнеться всіх пристроїв цього акаунта.|This affects all devices on this account.|Tous les appareils de ce compte seront concernés.
+clearLocal|Только на этом устройстве.|Лише на цьому пристрої.|Only on this device.|Sur cet appareil uniquement.
+clearConfirm|Очистить|Очистити|Clear|Effacer
+cleared|Данные очищены|Дані очищено|Data cleared|Données effacées
+clearUndo|Вернуть данные|Повернути дані|Restore data|Restaurer les données
+clearUndoHint|Отменить очистку можно до выхода из настроек или следующего изменения данных.|Скасувати очищення можна до виходу з налаштувань або наступної зміни даних.|You can undo this until you leave settings or change your data again.|Vous pouvez annuler avant de quitter les réglages ou de modifier à nouveau vos données.
+restored|Данные восстановлены|Дані відновлено|Data restored|Données restaurées
+clearWait|Дождитесь синхронизации и повторите попытку.|Дочекайтеся синхронізації та спробуйте ще раз.|Wait for sync to finish and try again.|Attendez la fin de la synchronisation et réessayez.
 account|Аккаунт|Акаунт|Account|Compte
 close|Закрыть|Закрити|Close|Fermer
 light|Светлая|Світла|Light|Clair
