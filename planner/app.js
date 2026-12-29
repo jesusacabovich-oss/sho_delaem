@@ -1,7 +1,7 @@
 import { changeSchedule, schedule, upcomingSeries } from './recurrence.js?v=work2'
 import { openSeries, seriesButton } from './series.js?v=budget6'
 import { changeAbsence, dayType, monthSchedule, shiftFor, validRotation } from './rotations.js?v=work2'
-import { openAbsence, openRotation, rotationPanel } from './rotation-form.js?v=work2'
+import { openAbsence, openRotation, rotationPanel } from './rotation-form.js?v=locale7'
 import { frequencyLabel, scheduleFields, wireSchedule } from './schedule-form.js'
 import { calendarShareButton, openPlanShare } from './share.js?v=agenda5'
 import { clockText, reminderChange, sameReminder } from './task-time.js'
@@ -13,7 +13,7 @@ import {
   validateSnapshot,
   saveRevision,
 } from './storage.js?v=work2'
-import { langs, translate } from './i18n.js?v=budget6'
+import { currencySymbol, formatMoney, langs, translate } from './i18n.js?v=locale7'
 import {
   curr,
   iso,
@@ -28,7 +28,7 @@ import {
   combinedBalance,
 } from './finance.js'
 import { createRateStore } from './rates.js'
-import { settingsButton, settingsView, ratesView } from './settings.js'
+import { settingsButton, settingsView, ratesView } from './settings.js?v=locale7'
 const $ = (i) => document.getElementById(i),
   esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   tg = window.Telegram?.WebApp
@@ -41,13 +41,7 @@ let page = 'cal',
   sel = today()
 const t = (k) => translate(lang, k)
 const taskClock = (x) => esc(clockText(x.time || (x.date ? '09:00' : ''), x.endTime))
-const moneyFormats = new Map()
-function money(amount, currency = cur) {
-  const key = lang + currency
-  if (!moneyFormats.has(key))
-    moneyFormats.set(key, new Intl.NumberFormat(lang, { style: 'currency', currency }))
-  return moneyFormats.get(key).format(amount / 100)
-}
+const money = (amount, currency = cur) => formatMoney(amount, currency, lang)
 function duration(minutes, compact = false) {
   const parts = []
   if (!compact || minutes >= 60) parts.push(Math.floor(minutes / 60) + ' ' + t('h'))
@@ -439,13 +433,75 @@ function actions(a, id, vDate) {
   }
   put(localKeys.book, book)
 }
+// Native month pickers use the device locale even when the planner language changes.
+function monthButton(period) {
+  const label = fmt(period + '-01', { month: 'long', year: 'numeric' })
+  return `<button type="button" id="month" data-a="month" value="${period}" aria-haspopup="dialog"
+    aria-label="${t('month')} · ${label}"><span>${label}</span>${icon('cal')}</button>`
+}
+
+function openMonth(period) {
+  const dialog = $('modal')
+  const [year, selected] = period.split('-')
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const number = String(i + 1).padStart(2, '0')
+    return `<button type="button" data-month="${number}" aria-pressed="${number === selected}"
+      ${number === selected ? 'autofocus' : ''}>${fmt(year + '-' + number + '-01', { month: 'long' })}</button>`
+  })
+  dialog.setAttribute('aria-label', t('month'))
+  dialog.innerHTML = `<div class="month-picker">
+    <div class="flex">
+      <button type="button" aria-label="${t('prevYear')}" data-step="-1">‹</button>
+      <input id="month-year" type="number" inputmode="numeric" min="1000" max="9999" required aria-label="${t('year')}" value="${year}">
+      <button type="button" aria-label="${t('nextYear')}" data-step="1">›</button>
+    </div>
+    <div class="month-options">${months.join('')}</div>
+    <div class="flex wrap">${btn('close', t('cancel'))}<button type="button" class="link" data-month="now">${t('currentMonth')}</button></div>
+  </div>`
+  const field = $('month-year')
+  const picker = dialog.firstElementChild
+  const close = () => dialog.close()
+  function updateYear() {
+    for (const button of picker.querySelectorAll('[aria-pressed]'))
+      button.setAttribute('aria-pressed', String(field.value === year && button.dataset.month === selected))
+  }
+  field.oninput = updateYear
+  picker.onclick = (event) => {
+    const button = event.target.closest('button')
+    if (!button) return
+    const { step, month: choice } = button.dataset
+    if (step) {
+      field.stepUp(Number(step))
+      return updateYear()
+    }
+    if (!choice || (choice !== 'now' && !field.reportValidity())) return
+    const next = choice === 'now' ? today().slice(0, 7) : String(field.valueAsNumber) + '-' + choice
+    close()
+    if (next !== period) selectMonth(next)
+  }
+  dialog.addEventListener(
+    'close',
+    () => {
+      backButton?.offClick(close)
+      backButton?.hide()
+      dialog.removeAttribute('aria-label')
+      picker.remove()
+      $('month')?.focus({ preventScroll: true })
+    },
+    { once: true },
+  )
+  dialog.showModal()
+  backButton?.onClick(close)
+  backButton?.show()
+}
+
 function monthSummary({ mins, potential, income, spent }, bills, period) {
   if (!summaryOpen) return '<section id="month-summary" hidden></section>'
   const remaining = income - spent - outstanding(bills)
   const metric = (key, value, dest) =>
     `<button class="metric" data-a="report:${dest}"><small>${t(key)}</small><b>${value}</b></button>`
   return `<section id="month-summary">
-    <div class="flex wrap"><h2>${t('monthSummary')}</h2><input id="month" aria-label="${t('month')}" type="month" value="${period}"></div>
+    <div class="flex wrap"><h2>${t('monthSummary')}</h2>${monthButton(period)}</div>
     ${metric('workedHours', duration(mins), 'work')}
     ${metric('potential', money(potential), 'work')}
     ${metric('available', money(remaining), 'budget')}
@@ -483,6 +539,7 @@ function budgetDisclosure(id, title, content) {
 }
 
 function budgetView({ income, spent, potential, limit, amounts }, history) {
+  const balance = money(income - spent)
   const incoming = plans(true)
   const bills = plans()
   const reserve = outstanding(bills)
@@ -520,8 +577,8 @@ function budgetView({ income, spent, potential, limit, amounts }, history) {
   return `<div class="stack budget-view">
     <section class="budget-summary">
       <div class="stat balance">
-        <div class="flex wrap dim"><span>${t('balance')} · ${cur}</span>${limit == null ? btn('limit', t('set')) : ''}</div>
-        <div class="value">${money(income - spent)}</div>
+        <div class="flex wrap dim"><span>${t('balance')} · ${currencySymbol(cur)}</span>${limit == null ? btn('limit', t('set')) : ''}</div>
+        <div class="value" style="--chars:${balance.length}">${balance}</div>
       </div>
       <div class="stats">${stat('income', income)}${stat('expense', spent)}</div>
       <div class="flex wrap budget-available"><span>${t('available')}</span><b>${money(income - spent - reserve)}</b></div>
@@ -540,9 +597,7 @@ function refreshRateViews() {
   if (el && !el.hidden) {
     const total = combinedBalance(balances, cur, rates.quotes)
     const missing = rates.status || total === null
-    const details = balances
-      .map((x) => x.code + ' ' + (x.value / 100).toLocaleString(lang, { minimumFractionDigits: 2 }))
-      .join(' · ')
+    const details = balances.map((x) => money(x.value, x.code)).join(' · ')
     el.innerHTML = `<h2>${missing ? '—' : '≈ ' + money(total)}</h2><small>${details}</small>
    ${missing ? '<small>' + t(rates.status || 'ratesMissing') + '</small>' : ''}`
   }
@@ -574,8 +629,7 @@ function render() {
   let period = ''
   if (page === 'cal')
     period = `<button type="button" class="summary-toggle" data-a="summary" aria-controls="month-summary" aria-expanded="${summaryOpen}">${t('summary')}<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></button>`
-  if (page === 'work' || page === 'budget')
-    period = `<input id="month" aria-label="${t('month')}" type="month" value="${month}">`
+  if (page === 'work' || page === 'budget') period = monthButton(month)
   $('app').innerHTML = `<header><h1>${t(page)}</h1>
    <div class="flex tools">${period}${settingsButton(t)}</div>
   </header>
@@ -779,7 +833,7 @@ function form(k, id, transactionType = 'expense', planned = null) {
   const num = (key, v = '', min = '0') =>
     input(key, 'number', v, 'required step="0.01" min="' + min + '" max="999999999"')
   $('modal').innerHTML =
-    `<form id="entry"><h2>${t(task && x.id ? 'editTask' : k)} ${task ? '' : '· ' + cur}</h2>
+    `<form id="entry"><h2>${t(task && x.id ? 'editTask' : k)} ${task ? '' : '· ' + currencySymbol(cur)}</h2>
  ${
    limit
      ? month + num('limit', book.limits[cur + month] == null ? '' : book.limits[cur + month] / 100)
@@ -1126,6 +1180,7 @@ document.addEventListener('click', (e) => {
 
   if (a.startsWith('cloud-')) return accountAction(a.slice(6))
   if (a === 'series') return manageSeries(b.dataset.kind)
+  if (a === 'month') return openMonth(b.value)
   if (a === 'rotation-day') {
     page = 'cal'
     folded = false
@@ -1215,18 +1270,21 @@ document.addEventListener('click', (e) => {
   if (a === 'send' || a === 'retry') return transmit(a === 'retry')
   render()
 })
+function selectMonth(value) {
+  month = validDate(value + '-01') ? value : today().slice(0, 7)
+  if (page === 'cal' && !sel.startsWith(month)) {
+    taskFilter = ''
+    sel = today().startsWith(month) ? today() : month + '-01'
+    folded = false
+  }
+  savePreferences()
+  render()
+}
 document.addEventListener('change', (e) => {
   const { id, value } = e.target
   if (id === 'lang' && Object.hasOwn(langs, value)) lang = value
   else if (id === 'cur' && curr.includes(value)) cur = value
-  else if (id === 'month') {
-    month = validDate(value + '-01') ? value : today().slice(0, 7)
-    if (page === 'cal' && !sel.startsWith(month)) {
-      taskFilter = ''
-      sel = today().startsWith(month) ? today() : month + '-01'
-      folded = false
-    }
-  } else return
+  else return
   savePreferences()
   render()
 })
@@ -1763,7 +1821,7 @@ function jumpView(periods) {
         ' · ' +
         periods.length +
         '</summary><div class="flex wrap">' +
-        periods.map((x) => btn('jump:' + esc(x), esc(x))).join('') +
+        periods.map((x) => btn('jump:' + esc(x), esc(x.replace(/[A-Z]{3}$/, currencySymbol)))).join('') +
         '</div></details>'
     : ''
 }

@@ -25,7 +25,7 @@ module.exports = async function checkRotations(page, cloud) {
     })
   await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'))
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.fill('#month', '2027-03')
+  await require('./choose-month.cjs')(page, '2027-03')
   const before = await getBook()
   await click('rotation')
   await field('date').fill('2027-03-01')

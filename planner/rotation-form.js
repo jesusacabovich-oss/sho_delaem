@@ -1,5 +1,6 @@
 import { editableDay, monthSchedule, payKinds, previewDays, validRotation } from './rotations.js?v=work2'
 import { today } from './finance.js'
+import { currencySymbol } from './i18n.js?v=locale7'
 
 const cycles = ['5/2', '2/2', '3/3', '1/3', '4/2']
 const hours = (r) => r.from + '–' + r.to + (r.from >= r.to ? ' (+1)' : '')
@@ -72,7 +73,7 @@ export function openRotation({ dialog, rule, t, fmt, esc, save, backButton }) {
       <label>${t('from')}<input name="from" type="time" required value="${r.from}"></label>
       <label>${t('to')}<input name="to" type="time" required value="${r.to}"></label>
     </div>
-    <label>${t('rate')} · ${r.cur}<input name="rate" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" placeholder="0" value="${r.rate ? r.rate / 100 : ''}"></label>
+    <label>${t('rate')} · ${currencySymbol(r.cur)}<input name="rate" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" placeholder="0" value="${r.rate ? r.rate / 100 : ''}"></label>
     ${payFields(r, t)}
     <div class="rotation-preview" aria-live="polite"></div>
     <small class="rotation-hint">${t('plannedHint')}</small>

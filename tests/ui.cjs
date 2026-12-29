@@ -2,7 +2,7 @@
 const { chromium } = require('playwright')
 const { seriesData, checkSeries } = require('./check-series.cjs')
 const { pinData, checkShiftPins } = require('./check-shift-pins.cjs')
-const { firstBudget, budgetLayout } = require('./check-budget.cjs')
+const { firstBudget, budgetLayout, locale } = require('./check-budget.cjs')
 const dailyAgenda = require('./check-agenda.cjs')
 const assert = require('node:assert/strict')
 const path = require('node:path')
@@ -220,6 +220,7 @@ async function run(browser, telegram, scenario) {
   } else {
     await open()
     await visible('#quotes .quote')
+    assert.doesNotMatch(await page.innerText('#quotes'), /EUR|USD|UAH|PLN/)
     await visible('[data-a=cloud-in]')
     if (process.env.PREVIEW_DIR)
       await page.screenshot({ path: path.join(process.env.PREVIEW_DIR, 'planner-dark.png') })
@@ -237,6 +238,7 @@ async function run(browser, telegram, scenario) {
     assert.ok(await page.isHidden('#combined h2'))
     await page.click('#budget-currencies > summary')
     await page.waitForFunction(() => document.querySelector('#combined h2')?.textContent.includes('180'))
+    assert.match(await page.innerText('#combined small'), /€.*\$/)
     assert.equal(requests, 2)
     await open()
     assert.equal(await page.inputValue('#cur'), 'USD')
@@ -321,7 +323,7 @@ async function run(browser, telegram, scenario) {
   }
   // Both entry points must work above a long history, including in a narrow WebView.
   await click('nav:budget')
-  await page.fill('#month', '2026-03')
+  await require('./choose-month.cjs')(page, '2026-03')
   await page.click('#budget-currencies > summary')
   await visible('#combined h2')
   await page.click('#budget-currencies > summary')
@@ -379,7 +381,7 @@ async function run(browser, telegram, scenario) {
     assert.equal(await page.evaluate(() => scrollY), 0)
     await page.click('.stat.' + kind + ' button svg')
     assert.equal(await page.inputValue('#entry select[name=type]'), kind)
-    assert.match(await page.innerText('#entry h2'), new RegExp(currency))
+    assert.ok((await page.innerText('#entry h2')).endsWith(currency === 'EUR' ? '€' : '$'))
     assert.match(await page.inputValue('#entry input[name=date]'), /^2026-03-/)
     await page.fill('#entry input[name=date]', '2026-03-09')
     await page.fill('#entry input[name=category]', name)
@@ -454,6 +456,11 @@ async function run(browser, telegram, scenario) {
     headless: true,
   })
   try {
+    for (const telegram of [false, true]) {
+      await run(browser, telegram, locale)
+      console.log('PASS Localized month picker and large currency amounts', telegram ? 'cloud stub' : 'local')
+    }
+    if (process.argv.includes('--locale')) return
     await run(browser, false, budgetLayout)
     console.log('PASS Budget layout at 320, 390 and 1280 px in four languages and two themes')
     for (const telegram of [false, true]) {

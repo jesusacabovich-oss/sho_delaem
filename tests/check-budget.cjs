@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
+const chooseMonth = require('./choose-month.cjs')
 
 const book = (page, cloud) =>
   page.evaluate(
@@ -70,7 +71,7 @@ async function checkFirstBudget(page, cloud) {
   assert.match(await page.innerText('.budget-available'), /110,00/)
 
   // An empty month must still offer cancellation, keeping the already paid date.
-  await page.fill('#month', '2026-11')
+  await chooseMonth(page, '2026-11')
   await absent('.planned-group, .budget-limit')
   await page.click('.plan-shortcut [data-kind=bill]')
   await page.locator('.series-row').filter({ hasText: 'Интернет' }).locator('button').click()
@@ -82,10 +83,10 @@ async function checkFirstBudget(page, cloud) {
   assert.deepEqual(after.plans[1], before.plans[1])
   assert.deepEqual(after.rows.slice(1), before.rows)
   assert.equal(after.rows[0].amount, -3000)
-  await page.fill('#month', '2027-01')
+  await chooseMonth(page, '2027-01')
   await absent('[data-plan=bill]')
   assert.ok(await page.isVisible('[data-plan=regular]'))
-  await page.fill('#month', '2026-12')
+  await chooseMonth(page, '2026-12')
   assert.match(await page.innerText('[data-plan=bill]'), /Оплачено/)
 }
 
@@ -173,7 +174,7 @@ async function checkLayout(page) {
         assert.match((await page.innerText('#combined h2')).replace(/\s/g, ''), /1,?857[,.]50/)
         assert.match(await page.innerText('#budget-history'), /Продукты/)
         await checkWidth()
-        await page.fill('#month', '2026-11')
+        await chooseMonth(page, '2026-11')
         assert.equal(await page.locator('.plan-shortcut .series-open').count(), 2)
         assert.equal(await page.locator('.budget-fold[open]').count(), 0)
         await checkWidth()
@@ -183,7 +184,7 @@ async function checkLayout(page) {
             path: path.join(process.env.PREVIEW_DIR, `budget-empty-${lang}-${theme}.png`),
           })
         }
-        await page.fill('#month', '2026-12')
+        await chooseMonth(page, '2026-12')
       }
     }
   }
@@ -196,7 +197,103 @@ async function checkLayout(page) {
   assert.match(await page.innerText('.budget-credit'), /120,00/)
 }
 
+async function checkLocale(page, cloud) {
+  const click = (action) => page.click('[data-a="' + action + '"]')
+  if (cloud) await page.waitForFunction(() => window.testLinked)
+  await page.setViewportSize({ width: 320, height: 700 })
+  await click('nav:budget')
+  const shot = async (name) => {
+    if (!cloud && process.env.PREVIEW_DIR)
+      await page.screenshot({ path: path.join(process.env.PREVIEW_DIR, name + '.png') })
+  }
+  for (const [lang, name] of Object.entries({
+    ru: 'декабрь',
+    uk: 'грудень',
+    en: 'december',
+    fr: 'décembre',
+  })) {
+    await click('settings')
+    await page.selectOption('#lang', lang)
+    assert.deepEqual(await page.locator('#cur option').allTextContents(), ['₴', '€', '$', 'zł'])
+    await click('close-settings')
+    for (const tab of ['work', 'cal', 'budget']) {
+      await click('nav:' + tab)
+      if (tab === 'cal') await click('summary')
+      assert.ok((await page.innerText('#month')).toLowerCase().includes(name))
+    }
+    await page.click('#month')
+    assert.equal((await page.innerText('.month-options [aria-pressed=true]')).toLowerCase(), name)
+    assert.equal(await page.locator('.month-options button').count(), 12)
+    assert.ok(await page.locator('#modal').evaluate((el) => el.scrollWidth <= el.clientWidth))
+    if (lang === 'uk') await shot('months-uk')
+    await page.click('[data-step="1"]')
+    assert.equal(await page.inputValue('#month-year'), '2027')
+    if (cloud) await page.evaluate(() => window.back())
+    else await page.keyboard.press('Escape')
+    assert.equal(await page.getAttribute('#month', 'value'), '2026-12')
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: width === 320 ? 700 : 844 })
+      const fits = await page
+        .locator('.stat .value')
+        .evaluateAll(
+          (nodes) =>
+            nodes.every(
+              (node) =>
+                node.scrollWidth <= node.clientWidth + 1 &&
+                node.clientHeight <= parseFloat(getComputedStyle(node).lineHeight) + 1,
+            ) && document.documentElement.scrollWidth <= innerWidth,
+        )
+      assert.ok(fits, lang + ' ' + width)
+      if (lang === 'uk') {
+        assert.equal((await page.innerText('.stat.income .value')).replace(/\s/g, ''), '123456,78€')
+        await shot('currency-uk-' + width)
+      }
+    }
+    await page.setViewportSize({ width: 320, height: 700 })
+  }
+  await click('nav:cal')
+  await click('summary')
+  await page.click('#month')
+  await page.click('[data-step="1"]')
+  await page.click('[data-month="01"]')
+  assert.match(await page.innerText('#month'), /janvier 2027/i)
+  await click('report:budget')
+  assert.match(await page.innerText('#month'), /janvier 2027/i)
+  // Large totals must be readable even if they need separate rows.
+  const income = await page.locator('.income .value').boundingBox()
+  const expense = await page.locator('.expense .value').boundingBox()
+  assert.ok(income.y + income.height <= expense.y || income.x + income.width <= expense.x)
+  assert.ok(
+    await page
+      .locator('.stat .value')
+      .evaluateAll((nodes) =>
+        nodes.every(
+          (node) =>
+            node.scrollWidth <= node.clientWidth + 1 && node.getBoundingClientRect().right <= innerWidth,
+        ),
+      ),
+  )
+  await shot('currency-large')
+  await page.click('#month')
+  await page.click('[data-month=now]')
+  assert.match(await page.innerText('#month'), /décembre 2026/i)
+}
+
 module.exports = {
+  locale: {
+    data: {
+      book: {
+        rows: [
+          { id: 1, name: 'Income', date: '2026-12-01', cur: 'EUR', amount: 12345678 },
+          { id: 2, name: 'Expense', date: '2026-12-02', cur: 'EUR', amount: -7500 },
+          { id: 3, name: 'Income', date: '2027-01-01', cur: 'EUR', amount: 99999999900 },
+          { id: 4, name: 'Expense', date: '2027-01-02', cur: 'EUR', amount: -12345678900 },
+        ],
+        limits: {},
+      },
+    },
+    check: checkLocale,
+  },
   firstBudget: { data: { book: { rows: [], limits: {} } }, check: checkFirstBudget },
   budgetLayout: { data: { book: sample }, check: checkLayout },
 }

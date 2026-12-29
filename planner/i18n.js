@@ -195,6 +195,10 @@ lang|Язык|Мова|Language|Langue
 currency|Валюта|Валюта|Currency|Devise
 theme|Тема|Тема|Theme|Thème
 month|Месяц|Місяць|Month|Mois
+year|Год|Рік|Year|Année
+prevYear|Предыдущий год|Попередній рік|Previous year|Année précédente
+nextYear|Следующий год|Наступний рік|Next year|Année suivante
+currentMonth|Текущий месяц|Поточний місяць|This month|Mois en cours
 send|Отправить боту|Надіслати боту|Send to bot|Envoyer au bot
 retry|Повторить отправку|Повторити надсилання|Send again|Renvoyer
 error|Проверьте данные|Перевірте дані|Check your entries|Vérifiez les données
@@ -250,4 +254,30 @@ const messages = Object.fromEntries(
 )
 export function translate(lang, key) {
   return messages[lang][key]
+}
+
+// Keep ISO codes in stored data and use the same symbols in labels and amounts.
+const symbols = { EUR: '€', UAH: '₴', USD: '$', PLN: 'zł' }
+export function currencySymbol(code) {
+  return symbols[code] ?? code
+}
+
+const moneyFormats = new Map()
+export function formatMoney(amount, currency, lang) {
+  const key = lang + currency
+  if (!moneyFormats.has(key)) {
+    const formatter = new Intl.NumberFormat(lang, {
+      style: 'currency',
+      currency,
+      currencyDisplay: symbols[currency] ? 'narrowSymbol' : 'symbol',
+    })
+    // Some WebViews still return a local abbreviation for the narrow symbol.
+    const token = formatter.formatToParts(0).find((part) => part.type === 'currency').value
+    const symbol = symbols[currency] || token
+    moneyFormats.set(
+      key,
+      token === symbol ? formatter.format : (value) => formatter.format(value).replace(token, symbol),
+    )
+  }
+  return moneyFormats.get(key)(amount / 100)
 }

@@ -1,4 +1,4 @@
-import { langs } from './i18n.js'
+import { currencySymbol, langs } from './i18n.js?v=locale7'
 import { curr, legacy } from './finance.js'
 
 const icons = {
@@ -39,7 +39,7 @@ export function settingsView({ lang, cur, light, t }) {
    <div class="preference"><label for="lang">${t('lang')}</label>
     <select id="lang">${options(Object.keys(langs), lang, (x) => langs[x])}</select></div>
    <div class="preference"><label for="cur">${t('currency')}</label>
-    <select id="cur">${options(curr, cur)}</select></div>
+    <select id="cur">${options(curr, cur, currencySymbol)}</select></div>
   </section>
   <div class="flex quotes-head"><h3>${t('ratesLast')}</h3>
    <button type="button" data-a="rates" aria-label="${t('refresh')}" title="${t('refresh')}">${icon('refresh')}</button></div>
@@ -55,7 +55,7 @@ export function ratesView({ quotes, status }, lang, t, codes) {
     .filter((c) => c !== 'EUR' && (curr.includes(c) || codes.has(c)))
     .map((code) => {
       const q = quotes.get(code)
-      return `<div class="quote"><b>${code}</b><small>${q ? date.format(new Date(q.date + 'T12:00')) : t('ratesMissing')}</small><strong>${q ? number.format(q.rate) : '—'}</strong></div>`
+      return `<div class="quote"><b>${currencySymbol(code)}</b><small>${q ? date.format(new Date(q.date + 'T12:00')) : t('ratesMissing')}</small><strong>${q ? number.format(q.rate) : '—'}</strong></div>`
     })
-  return `<div class="flex"><b>1 EUR</b><small>Frankfurter</small></div>${rows.join('')}`
+  return `<div class="flex"><b>1 ${currencySymbol('EUR')}</b><small>Frankfurter</small></div>${rows.join('')}`
 }

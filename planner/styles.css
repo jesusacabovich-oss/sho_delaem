@@ -149,7 +149,6 @@ header {
   padding: 10px;
   min-height: 42px;
 }
-.stats,
 .cols,
 .stack {
   display: grid;
@@ -526,8 +525,56 @@ summary {
 #month-summary {
   margin-bottom: 16px;
 }
-#month-summary input {
+#month {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+#month span::first-letter,
+.month-options button::first-letter {
+  text-transform: uppercase;
+}
+#month svg {
+  width: 16px;
+  height: 16px;
+}
+#month-summary #month {
   font-size: 14px;
+}
+.month-picker button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.month-picker [data-step] {
+  font-size: 22px;
+  padding: 3px;
+}
+#month-year {
+  width: 104px;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  appearance: textfield;
+  background: none;
+}
+#month-year::-webkit-inner-spin-button {
+  appearance: none;
+}
+.month-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.month-options button {
+  font-size: 14px;
+  padding: 6px 2px;
+}
+.month-options [aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
 }
 .metric {
   display: flex;
@@ -804,8 +851,12 @@ body.light .agenda .pick {
 .budget-view {
   font-variant-numeric: tabular-nums;
 }
+.budget-summary .balance {
+  container-type: inline-size;
+}
 .budget-summary .balance .value {
   font-size: clamp(32px, 3vw, 42px);
+  font-size: min(clamp(32px, 3vw, 42px), 175cqi / var(--chars));
   margin: 0;
 }
 .balance .link {
@@ -813,19 +864,35 @@ body.light .agenda .pick {
   margin-block: -10px;
 }
 .stats {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 0;
+  --stat-gap: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px var(--stat-gap);
+  overflow-x: clip;
   margin: 18px 0;
 }
 .stats .stat {
-  padding: 0 16px 0 0;
+  position: relative;
+  flex: 1 0 0;
+  min-width: min-content;
+  overflow-wrap: normal;
+  padding: 0 8px 0 0;
   border: none;
   border-radius: 0;
 }
-.stats .expense {
-  padding: 0 8px 0 16px;
+.stats .expense::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(var(--stat-gap) / -2);
   border-left: 1px solid var(--line);
+}
+.budget-view .value,
+.budget-view b {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.budget-view .row b {
+  max-width: 100%;
 }
 .stats .value {
   font-size: clamp(20px, 2.1vw, 28px);
@@ -979,11 +1046,11 @@ body.light .agenda .pick {
   }
 }
 @media (max-width: 360px) {
-  .stats .stat {
-    padding-right: 10px;
+  .stats {
+    --stat-gap: 16px;
   }
-  .stats .expense {
-    padding: 0 8px 0 10px;
+  .stats .value {
+    font-size: 17px;
   }
   .stats .dim,
   .plan-shortcut .link {
@@ -1297,16 +1364,14 @@ body:has(dialog[open]) {
   header .tools {
     margin-left: auto;
   }
-  header input[type='month'] {
-    max-width: 155px;
-  }
 }
 @media (max-width: 395px) {
   header h1 {
     font-size: 26px;
   }
-  header input[type='month'] {
-    max-width: 133px;
+  header #month {
+    gap: 5px;
+    padding-inline: 8px;
   }
 }
 

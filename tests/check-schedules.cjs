@@ -100,7 +100,7 @@ module.exports = async function checkSchedules(page, cloud) {
     assert.deepEqual(await dates('settle'), ['2026-03-03', '2026-03-20'])
     assert.deepEqual(await dates('receive'), ['2026-03-02', '2026-03-30'])
   }
-  await page.fill('#month', '2026-04')
+  await require('./choose-month.cjs')(page, '2026-04')
   assert.deepEqual(await dates('receive'), ['2026-04-13', '2026-04-27'])
   assert.deepEqual(await dates('settle'), [])
   await click('nav:cal')
