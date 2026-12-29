@@ -80,7 +80,8 @@ async function checkSeries(page, cloud) {
   await page.setViewportSize({ width: 390, height: 844 })
   await click('nav:budget')
   await shot('series-budget')
-  await click('series')
+  await page.click('[data-plan="bill"] [data-a="series"]')
+  assert.match(await page.locator('.series-body h3').first().innerText(), /Платежи/)
   await count(3)
   assert.match(await modal.innerText(), /84,00.*\$/)
   assert.match(await modal.innerText(), /10 сент.*2027/)
@@ -99,7 +100,8 @@ async function checkSeries(page, cloud) {
   await page.waitForSelector('#modal', { state: 'hidden' })
   assert.deepEqual(await book(), seriesData)
   await page.setViewportSize({ width: 320, height: 640 })
-  await click('series')
+  await page.click('[data-plan="regular"] [data-a="series"]')
+  assert.match(await page.locator('.series-body h3').first().innerText(), /Поступления/)
   assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth))
   await cancel('Интернет')
   if (!cloud) {
@@ -131,7 +133,7 @@ async function checkSeries(page, cloud) {
     await page.reload()
     await click('nav:budget')
   }
-  await click('series')
+  await page.click('[data-kind="bill"][data-a="series"]')
   await count(0)
   await page.click('#series-close')
   const after = await book()

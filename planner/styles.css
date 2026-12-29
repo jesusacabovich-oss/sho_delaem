@@ -157,11 +157,6 @@ header {
   align-items: start;
   grid-template-columns: minmax(0, 1fr);
 }
-.stats {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: stretch;
-  margin-bottom: 20px;
-}
 .cols {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
 }
@@ -397,9 +392,6 @@ summary {
   color: var(--muted);
   padding: 28px 0;
 }
-.stat.balance svg {
-  color: #bc9eff;
-}
 .stat .flex {
   gap: 4px;
 }
@@ -413,7 +405,7 @@ summary {
   background: transparent;
   border-radius: 50%;
 }
-.stat .add-tx svg,
+.add-tx svg,
 .day-add summary svg {
   display: block;
   width: 28px;
@@ -432,12 +424,6 @@ summary {
   }
   aside {
     width: 178px;
-  }
-  .stats {
-    gap: 8px;
-  }
-  .stat {
-    padding: 14px;
   }
 }
 @media (max-width: 760px) {
@@ -466,17 +452,8 @@ summary {
   section {
     padding: 17px;
   }
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .stat:last-child {
-    grid-column: span 2;
-  }
   .value {
     font-size: 24px;
-  }
-  .stat svg {
-    display: none;
   }
   header {
     margin-bottom: 14px;
@@ -491,9 +468,6 @@ summary {
   .cols,
   .stack {
     gap: 12px;
-  }
-  .stats {
-    margin-bottom: 12px;
   }
   .row {
     gap: 9px;
@@ -826,6 +800,37 @@ body.light .agenda .pick {
   --red: #ff7975;
   --green: #57da85;
 }
+/* Budget */
+.budget-view {
+  font-variant-numeric: tabular-nums;
+}
+.budget-summary .balance .value {
+  font-size: clamp(32px, 3vw, 42px);
+  margin: 0;
+}
+.balance .link {
+  min-height: 44px;
+  margin-block: -10px;
+}
+.stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0;
+  margin: 18px 0;
+}
+.stats .stat {
+  padding: 0 16px 0 0;
+  border: none;
+  border-radius: 0;
+}
+.stats .expense {
+  padding: 0 8px 0 16px;
+  border-left: 1px solid var(--line);
+}
+.stats .value {
+  font-size: clamp(20px, 2.1vw, 28px);
+  margin: 6px 0 0;
+}
 .stat.income .value,
 .stat.income svg {
   color: var(--green);
@@ -833,6 +838,160 @@ body.light .agenda .pick {
 .stat.expense .value,
 .stat.expense svg {
   color: var(--red);
+}
+.budget-available,
+.budget-limit,
+.budget-credit {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.budget-available b {
+  font-size: 18px;
+  letter-spacing: -0.035em;
+}
+.budget-limit,
+.budget-credit {
+  margin-top: 14px;
+}
+.budget-credit > div {
+  flex: 1 1 88px;
+}
+.budget-credit button {
+  flex: none;
+}
+.budget-limit small,
+.budget-credit small {
+  margin-top: 0;
+}
+.budget-limit .track {
+  height: 6px;
+  margin: 12px 0 0;
+}
+.budget-view .link,
+.budget-credit button {
+  font-size: 14px;
+}
+.budget-plans {
+  display: grid;
+  align-items: start;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.planned-group h2 {
+  font-size: 18px;
+}
+.planned-group .add-tx {
+  color: var(--blue);
+}
+.planned-group > .flex + .plan-row {
+  border-top: 1px solid var(--line);
+}
+.planned-group .plan-row:last-child {
+  padding-bottom: 0;
+}
+.budget-details,
+.plan-shortcuts {
+  padding-block: 4px;
+}
+.plan-shortcut + .plan-shortcut,
+.budget-fold + .budget-fold {
+  border-top: 1px solid var(--line);
+}
+.plan-shortcut .link,
+.series-open.link {
+  gap: 6px;
+  text-align: left;
+  min-height: 44px;
+}
+.plan-shortcut {
+  gap: 8px;
+  min-height: 54px;
+}
+.series-open.link {
+  color: var(--muted);
+  flex: none;
+  font-size: 13px;
+}
+.series-open svg {
+  width: 17px;
+  height: 17px;
+}
+.budget-fold {
+  margin: 0;
+  color: var(--text);
+  font-size: inherit;
+}
+.budget-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  font-size: 16px;
+  font-weight: 600;
+  list-style: none;
+}
+.budget-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.budget-fold > summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 1.8px 1.8px 0;
+  margin: -4px 4px 0 0;
+  transform: rotate(45deg);
+}
+.budget-fold[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.budget-fold > .row:first-of-type {
+  border-top: 1px solid var(--line);
+}
+.budget-fold details {
+  margin: 0;
+  padding: 12px 0;
+}
+@media (min-width: 1021px) {
+  .budget-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 20px 24px;
+    align-items: center;
+  }
+  .stats {
+    padding-left: 20px;
+    margin: 0;
+    border-left: 1px solid var(--line);
+  }
+  .budget-available,
+  .budget-limit,
+  .budget-credit {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .budget-plans {
+    grid-template-columns: repeat(auto-fit, minmax(314px, 1fr));
+    gap: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .stats .stat {
+    padding-right: 10px;
+  }
+  .stats .expense {
+    padding: 0 8px 0 10px;
+  }
+  .stats .dim,
+  .plan-shortcut .link {
+    font-size: 12px;
+  }
+  .plan-shortcut .link {
+    gap: 4px;
+  }
 }
 .shift-preview:not(:empty) {
   background: var(--ctrl);
@@ -912,33 +1071,6 @@ body:has(dialog[open]) {
   border-radius: 18px;
   padding: 14px 16px;
 }
-.series-open {
-  width: 100%;
-  margin-bottom: 16px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--panel);
-  padding: 14px 16px;
-  font-weight: 600;
-}
-.series-open small {
-  margin: 3px 0 0;
-  font-weight: 400;
-}
-.series-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  border-radius: 12px;
-}
-.series-open > svg {
-  color: var(--muted);
-  width: 18px;
-}
 .series-dialog .settings-head h2 {
   font-size: 21px;
 }
@@ -1010,17 +1142,6 @@ body:has(dialog[open]) {
   color: var(--red);
   background: color-mix(in srgb, var(--red) 12%, var(--panel));
   font-weight: 600;
-}
-@media (max-width: 400px) {
-  .series-open {
-    padding: 12px;
-    gap: 9px;
-    font-size: 14px;
-    margin-bottom: 12px;
-  }
-  .series-open small {
-    font-size: 12px;
-  }
 }
 .settings-content button:focus-visible,
 .settings-content select:focus-visible {

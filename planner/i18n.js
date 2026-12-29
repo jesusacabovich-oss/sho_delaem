@@ -25,6 +25,8 @@ migrate|Добавить записи с устройства|Додати за�
 migrateAsk|Это ваши записи? Добавить их в аккаунт? При совпадении сохранятся облачные записи. Локальная копия останется на устройстве.|Це ваші записи? Додати до акаунта? При збігу залишаться хмарні записи. Локальна копія збережеться.|Are these your records? Add them to your account? Cloud entries win on matching IDs. Local copies stay on this device.|Ces données sont-elles à vous ? Les ajouter au compte ? Les données cloud ont priorité. La copie locale sera conservée.
 jump|Записи за другие периоды|Записи за інші періоди|Other periods|Autres périodes
 plannedIncome|Плановые поступления|Заплановані надходження|Planned income|Revenus prévus
+planIncome|Запланировать доход|Запланувати дохід|Plan income|Prévoir un revenu
+planBill|Запланировать платёж|Запланувати платіж|Plan a payment|Prévoir un paiement
 regular|Добавить поступление|Додати надходження|Add planned income|Ajouter un revenu
 expected|Ожидается|Очікується|Expected|En attente
 received|Получено|Отримано|Received|Reçu
@@ -71,7 +73,7 @@ changeHint|Предыдущие даты и проведённые операц�
 applyUntil|До следующего изменения|До наступної зміни|Until next change|Jusqu’au prochain changement
 stop|Прекратить с этой даты|Припинити з цієї дати|Stop from this date|Arrêter à cette date
 erase|Убрать|Прибрати|Remove|Retirer
-seriesTitle|Регулярные платежи и поступления|Регулярні платежі та надходження|Recurring payments and income|Paiements et revenus récurrents
+repeats|Повторы|Повтори|Repeats|Récurrences
 seriesManage|Управление и отмена повторов|Керування та скасування повторів|Manage and cancel repeats|Gérer et annuler les répétitions
 seriesHeading|Регулярные операции|Регулярні операції|Recurring transactions|Opérations récurrentes
 seriesIncome|Поступления|Надходження|Income|Revenus
@@ -92,7 +94,7 @@ to|До|До|To|Fin
 interval|По времени|За часом|Start and end|Horaires
 manual|Вручную|Вручну|Manual|Durée
 removeBoth|Удалить обе части ночной смены и связанные доходы?|Видалити обидві частини нічної зміни та пов’язані доходи?|Delete both parts of the overnight shift and related earnings?|Supprimer les deux parties de la session et les revenus associés ?
-allBalance|Общий баланс за месяц|Загальний баланс за місяць|Combined monthly balance|Solde mensuel global
+allBalance|Баланс всех валют|Баланс усіх валют|Balance in all currencies|Solde toutes devises
 ratesWait|Загружаем курсы…|Завантажуємо курси…|Loading rates…|Chargement des taux…
 ratesMissing|Нет курса для пересчёта|Немає курсу для перерахунку|Exchange rate unavailable|Taux indisponible
 ratesLast|Курсы валют|Курси валют|Exchange rates|Taux de change
@@ -188,6 +190,7 @@ sum|Сумма|Сума|Amount|Montant
 category|Категория|Категорія|Category|Catégorie
 type|Тип|Тип|Type|Type
 set|Задать лимит|Задати ліміт|Set limit|Définir un plafond
+editLimit|Изменить лимит|Змінити ліміт|Edit limit|Modifier le plafond
 lang|Язык|Мова|Language|Langue
 currency|Валюта|Валюта|Currency|Devise
 theme|Тема|Тема|Theme|Thème

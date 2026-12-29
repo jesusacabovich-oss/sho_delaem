@@ -2,6 +2,7 @@
 const { chromium } = require('playwright')
 const { seriesData, checkSeries } = require('./check-series.cjs')
 const { pinData, checkShiftPins } = require('./check-shift-pins.cjs')
+const { firstBudget, budgetLayout } = require('./check-budget.cjs')
 const dailyAgenda = require('./check-agenda.cjs')
 const assert = require('node:assert/strict')
 const path = require('node:path')
@@ -233,6 +234,8 @@ async function run(browser, telegram, scenario) {
     await visible('body.light')
     assert.equal(await page.getAttribute('html', 'lang'), 'uk')
     await click('nav:budget')
+    assert.ok(await page.isHidden('#combined h2'))
+    await page.click('#budget-currencies > summary')
     await page.waitForFunction(() => document.querySelector('#combined h2')?.textContent.includes('180'))
     assert.equal(requests, 2)
     await open()
@@ -295,6 +298,7 @@ async function run(browser, telegram, scenario) {
     await click('nav:budget')
     await click('credit')
     await page.waitForFunction(() => document.querySelector('.income .value').textContent.includes('10,01'))
+    assert.equal(await page.locator('.budget-credit').count(), 0)
     assert.equal(await page.locator('input[type=file]').count(), 0)
     await page.setViewportSize({ width: 320, height: 680 })
     await click('nav:cal')
@@ -318,7 +322,9 @@ async function run(browser, telegram, scenario) {
   // Both entry points must work above a long history, including in a narrow WebView.
   await click('nav:budget')
   await page.fill('#month', '2026-03')
+  await page.click('#budget-currencies > summary')
   await visible('#combined h2')
+  await page.click('#budget-currencies > summary')
   if (telegram) {
     await open()
     await click('theme:dark')
@@ -363,6 +369,9 @@ async function run(browser, telegram, scenario) {
   await click('tx:income')
   await click('close')
   assert.deepEqual(await readRows(), before)
+  assert.equal(await page.locator('#budget-history[open]').count(), 0)
+  await page.click('#budget-history > summary')
+  await page.evaluate(() => window.scrollTo(0, 0))
   for (const [kind, name, sum] of [
     ['income', 'Премия', '85.50'],
     ['expense', 'Кофе', '3.25'],
@@ -377,7 +386,7 @@ async function run(browser, telegram, scenario) {
     await page.fill('#entry input[name=sum]', sum)
     await page.click('#entry .primary')
     await page.waitForSelector('#modal', { state: 'hidden' })
-    assert.ok((await page.innerText('#app')).includes(name))
+    assert.ok((await page.innerText('#budget-history[open]')).includes(name))
   }
   if (telegram)
     await page.waitForFunction(() => JSON.parse(window.testDocument.payload).book.rows[0].name === 'Кофе')
@@ -393,12 +402,14 @@ async function run(browser, telegram, scenario) {
   assert.match(await page.innerText('.stat.income .value'), telegram ? /285,50/ : /85,50/)
   assert.match(await page.innerText('.stat.expense .value'), telegram ? /3,25/ : /63,25/)
   assert.match(await page.innerText('.stat.balance .value'), telegram ? /282,25/ : /22,25/)
+  await page.click('#budget-history > summary')
   if (process.env.PREVIEW_DIR)
     await page.screenshot({
       path: path.join(process.env.PREVIEW_DIR, telegram ? 'budget-dark.png' : 'budget-light.png'),
     })
   if (telegram) assert.equal(reminders, 1)
-  await click('tx')
+  assert.equal(await page.locator('[data-a="tx"]').count(), 0)
+  await click('tx:expense')
   assert.equal(await page.inputValue('#entry select[name=type]'), 'expense')
   await click('close')
   await require('./check-schedules.cjs')(page, telegram)
@@ -443,7 +454,15 @@ async function run(browser, telegram, scenario) {
     headless: true,
   })
   try {
+    await run(browser, false, budgetLayout)
+    console.log('PASS Budget layout at 320, 390 and 1280 px in four languages and two themes')
     for (const telegram of [false, true]) {
+      await run(browser, telegram, firstBudget)
+      console.log(
+        'PASS First budget entries, limits and managing repeats from an empty month',
+        telegram ? 'cloud stub' : 'local',
+      )
+      if (process.argv.includes('--budget')) continue
       await run(browser, telegram, dailyAgenda)
       console.log('PASS Selected-day sections and adding the first entry', telegram ? 'cloud stub' : 'local')
       await run(browser, telegram, { data: pinData(telegram), check: checkShiftPins })

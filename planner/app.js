@@ -1,5 +1,5 @@
 import { changeSchedule, schedule, upcomingSeries } from './recurrence.js?v=work2'
-import { openSeries, seriesButton } from './series.js'
+import { openSeries, seriesButton } from './series.js?v=budget6'
 import { changeAbsence, dayType, monthSchedule, shiftFor, validRotation } from './rotations.js?v=work2'
 import { openAbsence, openRotation, rotationPanel } from './rotation-form.js?v=work2'
 import { frequencyLabel, scheduleFields, wireSchedule } from './schedule-form.js'
@@ -13,7 +13,7 @@ import {
   validateSnapshot,
   saveRevision,
 } from './storage.js?v=work2'
-import { langs, translate } from './i18n.js?v=agenda5'
+import { langs, translate } from './i18n.js?v=budget6'
 import {
   curr,
   iso,
@@ -84,7 +84,6 @@ function save(id) {
 }
 const paths = {
   cal: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h1 M12 14h1 M16 14h1 M8 17h1 M12 17h1',
-  overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   tasks: 'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',
   work: 'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',
   budget: 'M3 6h18v14H3zM3 6l14-4v4M21 11h-6v4h6',
@@ -97,11 +96,8 @@ const btn = (a, s, cl = 'link') => `<button type="button" class="${cl}" data-a="
   opts = (arr, v, fn = (x) => x) =>
     arr.map((x) => `<option value="${x}" ${x === v ? 'selected' : ''}>${fn(x)}</option>`).join('')
 function stat(key, amount) {
-  const action =
-    key === 'balance'
-      ? icon('overview')
-      : `<button type="button" class="add-tx" data-a="tx:${key}" aria-haspopup="dialog"
-        aria-label="${t(key === 'income' ? 'addIncome' : 'addExpense')}">${icon('plus')}</button>`
+  const action = `<button type="button" class="add-tx" data-a="tx:${key}" aria-haspopup="dialog"
+    aria-label="${t(key === 'income' ? 'addIncome' : 'addExpense')}">${icon('plus')}</button>`
   return `<section class="stat ${key}"><div class="flex dim">${t(key)}${action}</div><div class="value">${money(amount)}</div></section>`
 }
 function calendar() {
@@ -322,19 +318,26 @@ function planRows(items, incoming) {
     `<details id="${id}" ${$(id)?.open ? 'open' : ''}><summary>${t('moreDates')} · ${items.length - 5}</summary>${items.slice(5).map(row).join('')}</details>`
   )
 }
-function planView({ income, spent }) {
-  const items = plans(),
-    reserve = items.reduce((n, x) => n + (x.paid ? 0 : x.amount), 0)
-  return `<section><h2>${t('planned')}</h2><div class="flex wrap"><small>${t('reserve')} · ${money(reserve)}</small><small>${t('available')} · ${money(income - spent - reserve)}</small></div>
- ${planRows(items, false)}
- <div class="flex wrap">${btn('bill', '＋ ' + t('bill'))}</div></section>`
+function outstanding(items) {
+  return items.reduce((n, x) => n + (x.paid ? 0 : x.amount), 0)
 }
-function incomeView() {
-  const entries = plans(true),
-    due = entries.reduce((n, x) => n + (x.paid ? 0 : x.amount), 0)
-  return `<section><h2>${t('plannedIncome')}</h2>${entries.length ? '<small>' + t('expected') + ' · ' + money(due) + '</small>' : ''}
- ${planRows(entries, true)}
- ${btn('regular', '＋ ' + t('regular'))}</section>`
+
+function planView({ kind, items, due }) {
+  const incoming = kind === 'regular'
+  const label = t(incoming ? 'planIncome' : 'planBill')
+  const repeats = seriesButton(t, kind)
+  if (!items.length) {
+    return `<div class="flex plan-shortcut">
+      ${btn(kind, icon('plus') + label, 'link plan-add')}${repeats}
+    </div>`
+  }
+  return `<section class="planned-group" data-plan="${kind}">
+    <div class="flex"><h2>${t(incoming ? 'plannedIncome' : 'planned')}</h2>
+      <button class="add-tx" type="button" data-a="${kind}" aria-label="${label}" aria-haspopup="dialog">${icon('plus')}</button>
+    </div>
+    <div class="flex wrap"><small>${t(incoming ? 'expected' : 'reserve')} · ${money(due)}</small>${repeats}</div>
+    ${planRows(items, incoming)}
+  </section>`
 }
 function editFrequency(id, date) {
   const plan = book.plans?.find((p) => p.id === id && p.cur === cur)
@@ -385,7 +388,7 @@ function stopPlan(plan, date) {
   if (!plan || !validDate(date) || (plan.stop && plan.stop <= date)) return false
   return saveBook({ ...book, plans: book.plans.map((p) => (p === plan ? { ...p, stop: date } : p)) })
 }
-function manageSeries() {
+function manageSeries(kind) {
   const dialog = $('modal')
   const list = () => upcomingSeries(book, today())
   function stop({ plan, due }) {
@@ -399,7 +402,7 @@ function manageSeries() {
     render()
     return true
   }
-  openSeries({ dialog, t, esc, money, fmt, list, stop, backButton })
+  openSeries({ dialog, t, esc, money, fmt, list, stop, backButton, kind })
 }
 function actions(a, id, vDate) {
   if (a === 'credit')
@@ -438,7 +441,7 @@ function actions(a, id, vDate) {
 }
 function monthSummary({ mins, potential, income, spent }, bills, period) {
   if (!summaryOpen) return '<section id="month-summary" hidden></section>'
-  const remaining = income - spent - bills.reduce((s, x) => s + (x.paid ? 0 : x.amount), 0)
+  const remaining = income - spent - outstanding(bills)
   const metric = (key, value, dest) =>
     `<button class="metric" data-a="report:${dest}"><small>${t(key)}</small><b>${value}</b></button>`
   return `<section id="month-summary">
@@ -449,34 +452,85 @@ function monthSummary({ mins, potential, income, spent }, bills, period) {
   </section>`
 }
 function financeView(ledger) {
-  const { rows, mins, pay, potential, income, spent, limit, periods } = ledger
+  const { rows, mins, pay, periods } = ledger
   const work = page === 'work'
   const history =
-    '<section><h2>' +
-    t('history') +
-    '</h2>' +
     (rows
       .filter((x) => (work ? x.minutes : !x.minutes || x.credited))
       .map(
         (x) =>
           `<div class="row"><div class="grow">${esc(x.name)}<small>${fmt(x.date)} ${work ? '· ' + money(x.rate) + ' / ' + t('h') + (x.from ? ' · ' + esc(x.from) + '–' + esc(x.to) + (x.from >= x.to ? ' (+1)' : '') : '') : ''} ${x.credited ? ' · ' + t('credited') : ''}</small></div><b style="color:${work ? 'inherit' : x.credited || x.amount > 0 ? 'var(--green)' : 'var(--red)'}">${work ? duration(x.minutes) : money(x.credited ? wage(x) : x.amount)}${work ? '<small>' + money(wage(x)) + '</small>' : ''}</b>${btn((!work && x.credited ? 'undo:' : 'remove:') + x.id + ':' + x.date, '×', 'remove')}</div>`,
       )
-      .join('') || '<div class="empty">' + t('empty') + '</div>') +
-    jumpView(periods) +
-    '</section>'
+      .join('') || '<div class="empty">' + t('empty') + '</div>') + jumpView(periods)
   if (work) {
     const hours = `<section><div class="flex"><h2>${t('workedHours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift', '＋ ' + t('shift'), 'primary full')}</section>`
     return (
       rotationPanel({ book, month, cur, t, fmt, btn, esc, duration }) +
-      `<div class="cols">${history}${hours}</div>`
+      `<div class="cols"><section><h2>${t('history')}</h2>${history}</section>${hours}</div>`
     )
   }
-  const budget = `<section><div class="flex wrap"><div><h2>${t('limit')}</h2><small>${limit == null ? '—' : money(limit)}</small></div>${btn('limit', t('set'))}</div><div class="track"><div style="width:${Math.min(100, (spent / (limit || 1)) * 100)}%;background:${limit != null && spent > limit ? '#ff756a' : 'var(--green)'}"></div></div><div class="row wrap"><div>${t('potential')}<small>${money(potential)}</small></div>${potential ? btn('credit', '＋ ' + t('credit'), '') : ''}</div>${btn('tx', '＋ ' + t('tx'), 'primary full')}</section>`
-  const stats = stat('income', income) + stat('expense', spent) + stat('balance', income - spent)
-  return `<section id="combined" aria-live="polite" hidden></section>
-  <div class="stats">${stats}</div>
-  ${seriesButton(t)}
-  <div class="cols">${history}<div class="stack">${budget}${incomeView()}${planView(ledger)}</div></div>`
+  return budgetView(ledger, history)
+}
+
+function budgetDisclosure(id, title, content) {
+  // Restore the open state only within this month and currency, without storing preferences.
+  const current = $(id)
+  const period = month + cur
+  const open = current?.open && current.dataset.period === period
+  return `<details class="budget-fold" id="${id}" data-period="${period}" ${open ? 'open' : ''}>
+    <summary>${t(title)}</summary>${content}
+  </details>`
+}
+
+function budgetView({ income, spent, potential, limit, amounts }, history) {
+  const incoming = plans(true)
+  const bills = plans()
+  const reserve = outstanding(bills)
+  const groups = [
+    { kind: 'regular', items: incoming, due: outstanding(incoming) },
+    { kind: 'bill', items: bills, due: reserve },
+  ]
+  const shortcuts = groups
+    .filter((group) => !group.items.length)
+    .map(planView)
+    .join('')
+  const sections = groups
+    .filter((group) => group.items.length)
+    .map(planView)
+    .join('')
+  const limitRow =
+    limit == null
+      ? ''
+      : `<div class="budget-limit">
+    <div class="flex wrap"><div><small>${t('limit')}</small><b>${money(limit)}</b></div>
+      ${btn('limit', t('editLimit'))}
+    </div>
+    <div class="track"><div style="width:${Math.min(100, (spent / (limit || 1)) * 100)}%;background:${spent > limit ? '#ff756a' : 'var(--green)'}"></div></div>
+  </div>`
+  const credit =
+    potential > 0
+      ? `<div class="flex wrap budget-credit">
+    <div><small>${t('potential')}</small><b>${money(potential)}</b></div>
+    ${btn('credit', '＋ ' + t('credit'), '')}
+  </div>`
+      : ''
+  const currencies = amounts.some((x) => x.code !== cur)
+    ? budgetDisclosure('budget-currencies', 'allBalance', '<div id="combined" aria-live="polite"></div>')
+    : ''
+  return `<div class="stack budget-view">
+    <section class="budget-summary">
+      <div class="stat balance">
+        <div class="flex wrap dim"><span>${t('balance')} · ${cur}</span>${limit == null ? btn('limit', t('set')) : ''}</div>
+        <div class="value">${money(income - spent)}</div>
+      </div>
+      <div class="stats">${stat('income', income)}${stat('expense', spent)}</div>
+      <div class="flex wrap budget-available"><span>${t('available')}</span><b>${money(income - spent - reserve)}</b></div>
+      ${limitRow}${credit}
+    </section>
+    ${shortcuts ? '<section class="plan-shortcuts">' + shortcuts + '</section>' : ''}
+    ${sections ? '<div class="budget-plans">' + sections + '</div>' : ''}
+    <section class="budget-details">${currencies}${budgetDisclosure('budget-history', 'history', history)}</section>
+  </div>`
 }
 
 const rates = createRateStore(refreshRateViews)
@@ -489,8 +543,7 @@ function refreshRateViews() {
     const details = balances
       .map((x) => x.code + ' ' + (x.value / 100).toLocaleString(lang, { minimumFractionDigits: 2 }))
       .join(' · ')
-    el.innerHTML = `<small>${t('allBalance')}</small>
-   <h2>${missing ? '—' : '≈ ' + money(total)}</h2><small>${details}</small>
+    el.innerHTML = `<h2>${missing ? '—' : '≈ ' + money(total)}</h2><small>${details}</small>
    ${missing ? '<small>' + t(rates.status || 'ratesMissing') + '</small>' : ''}`
   }
   if ($('settings').open) {
@@ -530,8 +583,7 @@ function render() {
   ${pageView()}`
   if ($('settings').open) renderSettings()
   drawStatus()
-  if (page === 'budget' && balances.some((x) => x.code !== cur)) {
-    $('combined').hidden = false
+  if (page === 'budget' && $('combined')) {
     rates.load()
     refreshRateViews()
   }
@@ -1073,7 +1125,7 @@ document.addEventListener('click', (e) => {
     id = Number(v)
 
   if (a.startsWith('cloud-')) return accountAction(a.slice(6))
-  if (a === 'series') return manageSeries()
+  if (a === 'series') return manageSeries(b.dataset.kind)
   if (a === 'rotation-day') {
     page = 'cal'
     folded = false

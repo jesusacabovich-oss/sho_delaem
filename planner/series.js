@@ -3,15 +3,16 @@ import { frequencyLabel } from './schedule-form.js'
 const icon = (path) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
 
-export function seriesButton(t) {
-  return `<button type="button" class="series-open flex" data-a="series" aria-haspopup="dialog" aria-controls="modal">
-    <span class="series-icon">${icon('M16 3l4 4-4 4M20 7H8a5 5 0 0 0-5 5M8 21l-4-4 4-4M4 17h12a5 5 0 0 0 5-5')}</span>
-    <span class="grow">${t('seriesTitle')}<small>${t('seriesManage')}</small></span>
-    ${icon('M9 6l6 6-6 6')}
+export function seriesButton(t, kind) {
+  const label = t(kind === 'regular' ? 'seriesIncome' : 'payments')
+  return `<button type="button" class="series-open link" data-a="series" data-kind="${kind}"
+    aria-label="${t('repeats')} · ${label}" title="${t('seriesManage')}" aria-haspopup="dialog" aria-controls="modal">
+    ${icon('M16 3l4 4-4 4M20 7H8a5 5 0 0 0-5 5M8 21l-4-4 4-4M4 17h12a5 5 0 0 0 5-5')}${t('repeats')}
   </button>`
 }
 
-export function openSeries({ dialog, t, esc, money, fmt, list, stop, backButton }) {
+export function openSeries({ dialog, t, esc, money, fmt, list, stop, backButton, kind }) {
+  const incomeFirst = kind === 'regular'
   let selected = null
   let scroll = 0
   const close = () => dialog.close()
@@ -47,7 +48,7 @@ export function openSeries({ dialog, t, esc, money, fmt, list, stop, backButton 
     if (!entries.length) {
       body.insertAdjacentHTML('beforeend', `<p class="empty">${t('seriesEmpty')}</p>`)
     }
-    for (const incoming of [false, true]) {
+    for (const incoming of [incomeFirst, !incomeFirst]) {
       const group = entries.filter(({ plan }) => (plan.kind === 'regular') === incoming)
       if (!group.length) continue
       const section = document.createElement('section')
@@ -107,7 +108,7 @@ export function openSeries({ dialog, t, esc, money, fmt, list, stop, backButton 
       dialog.classList.remove('series-dialog')
       dialog.removeAttribute('aria-labelledby')
       dialog.replaceChildren()
-      document.querySelector('[data-a="series"]')?.focus({ preventScroll: true })
+      document.querySelector(`[data-a="series"][data-kind="${kind}"]`)?.focus({ preventScroll: true })
     },
     { once: true },
   )
