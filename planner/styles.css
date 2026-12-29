@@ -1211,24 +1211,76 @@ body:has(dialog[open]) {
   background: color-mix(in srgb, var(--red) 12%, var(--panel));
   font-weight: 600;
 }
+#help,
 #cleanup {
   padding-block: 4px;
   scroll-margin-block: 76px 14px;
 }
-.cleanup-item {
+.settings-item {
   background: none;
   width: 100%;
   min-height: 48px;
   padding: 10px 0;
   text-align: left;
   border-radius: 0;
+  color: inherit;
+  text-decoration: none;
 }
-.cleanup-item + .cleanup-item {
+.settings-item + .settings-item {
   border-top: 1px solid var(--line);
 }
-.cleanup-item svg {
+.settings-item svg {
   width: 17px;
   color: var(--muted);
+}
+#help a,
+#help a svg {
+  color: var(--blue);
+}
+#help small {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+#welcome {
+  width: min(420px, calc(100% - 24px));
+  padding: clamp(16px, 5vw, 26px);
+}
+#welcome h2 {
+  font-size: 24px;
+}
+#welcome ul {
+  list-style: none;
+  margin: 20px 0 24px;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+#welcome li {
+  display: flex;
+  gap: 12px;
+}
+#welcome li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: var(--blue);
+  background: color-mix(in srgb, currentColor 12%, var(--panel));
+}
+#welcome p {
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 14px;
+}
+#welcome button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+#welcome .link {
+  margin: 4px 0 -8px;
 }
 #cleanup h2 {
   font-size: 18px;

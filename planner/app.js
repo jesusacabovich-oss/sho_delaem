@@ -13,7 +13,7 @@ import {
   validateSnapshot,
   saveRevision,
 } from './storage.js?v=work2'
-import { currencySymbol, formatMoney, langs, translate } from './i18n.js?v=cleanup8'
+import { currencySymbol, formatMoney, langs, supportedLanguage, translate } from './i18n.js?v=welcome9'
 import { clearBalance, clearTasks, clearWork, restoreTasks } from './cleanup.js'
 import {
   curr,
@@ -29,13 +29,30 @@ import {
   combinedBalance,
 } from './finance.js'
 import { createRateStore } from './rates.js'
-import { settingsButton, settingsView, ratesView } from './settings.js?v=cleanup8'
+import { settingsButton, settingsView, ratesView, welcomeView } from './settings.js?v=welcome9'
 const $ = (i) => document.getElementById(i),
   esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   tg = window.Telegram?.WebApp
 const telegramMode = !!(window.telegramLoginUrl && tg?.initData && tg.initDataUnsafe?.user?.id)
-const localKeys = storageKeys(telegramMode ? '.tg.' + tg.initDataUnsafe.user.id : '')
-const guest = (old = false) => readDevice(old ? storageKeys() : localKeys)
+const deviceSuffix = telegramMode ? '.tg.' + tg.initDataUnsafe.user.id : ''
+const localKeys = storageKeys(deviceSuffix)
+const welcomeKey = 'planner.welcome.v1' + deviceSuffix
+function hasLocalPlanner(keys) {
+  try {
+    return Object.values(keys).some((key) => localStorage.getItem(key) !== null)
+  } catch {
+    // When storage is unavailable, we cannot reliably identify a first visit.
+    return true
+  }
+}
+const guest = (old = false) => {
+  const keys = old ? storageKeys() : localKeys
+  const data = readDevice(keys)
+  if (!old && !hasLocalPlanner(keys)) {
+    data.lang = supportedLanguage(tg?.initDataUnsafe?.user?.language_code, navigator.language)
+  }
+  return data
+}
 let { lang, cur, light, month, tasks, pending, lastBatch, pendingZone, book } = guest()
 let page = 'cal',
   taskFilter = '',
@@ -653,6 +670,39 @@ function renderSettings() {
 }
 
 const backButton = tg?.isVersionAtLeast?.('6.1') ? tg.BackButton : null
+function openWelcome(replay) {
+  const dialog = $('welcome')
+  dialog.innerHTML = welcomeView(t, icon, replay)
+  dialog.returnValue = ''
+  dialog.showModal()
+  const dismiss = () => dialog.close()
+  if (replay) backButton?.offClick(closeSettings)
+  backButton?.onClick(dismiss)
+  backButton?.show()
+  dialog.addEventListener(
+    'close',
+    () => {
+      backButton?.offClick(dismiss)
+      if ($('settings').open) {
+        backButton?.onClick(closeSettings)
+        $('open-intro')?.focus({ preventScroll: true })
+      } else backButton?.hide()
+      if (!replay && dialog.returnValue === 'task') form('new')
+      dialog.replaceChildren()
+    },
+    { once: true },
+  )
+  // Keep the tour out of synced planner data, even when a cloud account is active.
+  try {
+    localStorage.setItem(welcomeKey, 'true')
+  } catch {}
+}
+function offerWelcome() {
+  if (read(welcomeKey, false) || hasLocalPlanner(localKeys) || countData(snapshot())) return
+  if (telegramMode && hasLocalPlanner(storageKeys())) return
+  if (page === 'cal' && !document.querySelector('dialog[open]')) openWelcome(false)
+}
+
 let clearing = false
 function closeSettings() {
   if (!clearing) $('settings').close()
@@ -1340,6 +1390,7 @@ document.addEventListener('click', (e) => {
   if (a === 'share-plans')
     return openPlanShare({ dialog: $('modal'), tasks, anchor: sel, lang, t, tg, backButton })
   if (a === 'settings') return openSettings()
+  if (a === 'intro') return openWelcome(true)
   if (a === 'close-settings') return closeSettings()
   if (a === 'rates') return rates.load(true)
   if (a === 'jump') {
@@ -1601,6 +1652,7 @@ function suspend() {
   active = busy = dirty = false
   delayed = null
   rev = 0
+  $('welcome').close()
   $('modal').close()
   loadView(guest())
   page = 'cal'
@@ -1666,6 +1718,8 @@ async function connectCloud(id, address) {
     },
   )
   render()
+  // Do not interrupt a returning user while their cloud document or draft loads.
+  if (!d && !draft) offerWelcome()
   if (!d && !dirty) changeCloud()
   else if (dirty) flush()
 }
@@ -1682,6 +1736,8 @@ async function startGoogle() {
   localStorage.setItem(requestKey(), code)
   watchRequest(code)
   const url = new URL('google.html', location.href)
+  url.searchParams.set('lang', lang)
+  url.searchParams.set('theme', light ? 'light' : 'dark')
   url.hash = code
   tg.openLink(url.href)
 }
@@ -1805,7 +1861,7 @@ async function logout() {
   await A.signOut(auth)
 }
 async function initCloud() {
-  if (!enabled) return
+  if (!enabled) return offerWelcome()
   try {
     const path = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-'
     const [app, a, f] = await Promise.all(['app', 'auth', 'firestore'].map((k) => import(path + k + '.js')))
@@ -1827,6 +1883,7 @@ async function initCloud() {
     }
     if (inTG && !tg.initDataUnsafe?.user?.id) await A.setPersistence(auth, A.browserSessionPersistence)
     A.onAuthStateChanged(auth, async (u) => {
+      const initial = user === undefined
       if (user !== undefined || u) {
         stopLink?.()
         stopRequest?.()
@@ -1835,6 +1892,7 @@ async function initCloud() {
       user = u
       ready = true
       drawStatus()
+      if (initial && !u && !telegramMode) offerWelcome()
       if (u)
         try {
           await attach(u)
@@ -1865,7 +1923,10 @@ async function accountAction(a) {
       if (inTG) {
         creating = true
         await A.signInAnonymously(auth)
-      } else await A.signInWithPopup(auth, new A.GoogleAuthProvider())
+      } else {
+        auth.languageCode = lang
+        await A.signInWithPopup(auth, new A.GoogleAuthProvider())
+      }
     }
     if (a === 'browser') tg.openLink(location.origin + location.pathname)
     if (a === 'out') {

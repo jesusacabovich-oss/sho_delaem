@@ -56,7 +56,7 @@ const firebaseStub = {
  `,
 }
 async function run(browser, telegram, scenario) {
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, locale: scenario?.locale })
   page.setDefaultTimeout(4000)
   const errors = []
   page.on('pageerror', (e) => {
@@ -74,7 +74,7 @@ async function run(browser, telegram, scenario) {
     if (url.hostname === 'telegram.org')
       return js(
         telegram
-          ? `window.Telegram={WebApp:{platform:'ios',initData:'test',initDataUnsafe:{user:{id:99}},ready(){},expand(){},isVersionAtLeast(){return true},BackButton:{onClick(fn){window.back=fn},offClick(){delete window.back},show(){},hide(){}},openLink(url){window.testLink=url}}}`
+          ? `window.Telegram={WebApp:{platform:'ios',initData:'test',initDataUnsafe:{user:{id:99,language_code:'uk-UA'}},ready(){},expand(){},isVersionAtLeast(){return true},BackButton:{onClick(fn){window.back=fn},offClick(){delete window.back},show(){},hide(){}},openLink(url){window.testLink=url}}}`
           : '',
       )
     if (url.hostname === 'www.gstatic.com')
@@ -110,8 +110,9 @@ async function run(browser, telegram, scenario) {
   })
   if (scenario) await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'))
   await page.addInitScript(
-    (data) => {
-      window.testDocument = { rev: 1, payload: JSON.stringify(data) }
+    ({ data, newDevice, newAccount }) => {
+      if (!newAccount) window.testDocument = { rev: 1, payload: JSON.stringify(data) }
+      if (newDevice) return
       if (!localStorage.length) {
         localStorage.setItem('planner.accounts.v3', JSON.stringify(data.book))
         if (data.tasks.length)
@@ -119,7 +120,11 @@ async function run(browser, telegram, scenario) {
         localStorage.setItem('planner.prefs.v3', JSON.stringify({ month: data.month }))
       }
     },
-    scenario ? { ...snapshot, month: '2026-12', ...scenario.data } : snapshot,
+    {
+      data: scenario ? { ...snapshot, month: '2026-12', ...scenario.data } : snapshot,
+      newDevice: scenario?.newDevice,
+      newAccount: scenario?.newAccount,
+    },
   )
   await page.goto(origin + 'planner.html')
   const click = (a) => page.click('[data-a="' + a + '"]')
@@ -202,7 +207,7 @@ async function run(browser, telegram, scenario) {
     await open()
     await click('cloud-google')
     await page.waitForFunction(() => window.testLink)
-    assert.match(await page.evaluate(() => window.testLink), /google\.html#[\da-f]{64}$/)
+    assert.match(await page.evaluate(() => window.testLink), /google\.html\?lang=ru&theme=dark#[\da-f]{64}$/)
     await page.evaluate(() => window.testLinked({ email: 'tester@example.org' }))
     await visible('[data-a=cloud-disconnect]')
     assert.match(await page.textContent('#account-status'), /tester@example.org/)
@@ -456,6 +461,11 @@ async function run(browser, telegram, scenario) {
     headless: true,
   })
   try {
+    if (process.argv.length === 2 || process.argv.includes('--welcome')) {
+      await require('./check-welcome.cjs')(browser, run)
+      console.log('PASS First launch, help, Telegram back and localized Google linking')
+      if (process.argv.includes('--welcome')) return
+    }
     for (const telegram of [false, true]) {
       await run(browser, telegram, require('./check-cleanup.cjs'))
       console.log(

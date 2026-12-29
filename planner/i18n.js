@@ -1,7 +1,21 @@
 export const langs = { ru: 'Русский', uk: 'Українська', en: 'English', fr: 'Français' }
+export function supportedLanguage(...choices) {
+  for (const choice of choices) {
+    const code = choice?.toLowerCase().split(/[-_]/)[0]
+    if (Object.hasOwn(langs, code)) return code
+  }
+  return 'ru'
+}
 const keys = Object.keys(langs)
 const strings = `login|Войти с Google|Увійти з Google|Sign in with Google|Connexion Google
 connectGoogle|Подключить Google|Підключити Google|Connect Google|Associer Google
+googleHint|Продолжайте, только если сами начали подключение в Telegram. После входа подтвердите адрес в планере.|Продовжуйте, лише якщо ви самі почали підключення в Telegram. Після входу підтвердьте адресу в планері.|Continue only if you started linking your account in Telegram. After signing in, confirm your email in the planner.|Continuez uniquement si vous avez lancé l’association dans Telegram. Après la connexion, confirmez votre adresse e-mail dans l’agenda.
+googleChoose|Выбрать аккаунт Google|Вибрати обліковий запис Google|Choose a Google account|Choisir un compte Google
+googleWait|Подключение…|Підключення…|Connecting…|Connexion en cours…
+googleConfirm|Вернитесь в Telegram и подтвердите адрес {email} в планере. Эту вкладку можно закрыть.|Поверніться в Telegram і підтвердьте адресу {email} у планері. Цю вкладку можна закрити.|Return to Telegram and confirm {email} in the planner. You can close this tab.|Retournez dans Telegram et confirmez l’adresse {email} dans l’agenda. Vous pouvez fermer cet onglet.
+googleInvalid|Ссылка недействительна или устарела. Начните подключение заново в Telegram.|Посилання недійсне або застаріло. Почніть підключення знову в Telegram.|This link is invalid or has expired. Start again in Telegram.|Ce lien est invalide ou a expiré. Relancez l’association dans Telegram.
+googleFailed|Не удалось войти. Повторите попытку или начните подключение заново в Telegram.|Не вдалося ввійти. Спробуйте ще раз або почніть підключення знову в Telegram.|Sign-in failed. Try again or restart the process in Telegram.|Échec de la connexion. Réessayez ou relancez l’association dans Telegram.
+googleOffline|Не удалось загрузить страницу входа. Проверьте соединение и начните подключение заново в Telegram.|Не вдалося завантажити сторінку входу. Перевірте з’єднання та почніть підключення знову в Telegram.|Couldn’t load sign-in. Check your connection and start again in Telegram.|Impossible de charger la page de connexion. Vérifiez votre connexion et recommencez dans Telegram.
 grantGoogle|Этот аккаунт получит доступ к чтению и изменению всех записей.|Цей акаунт зможе читати й змінювати всі записи.|This account can read and modify all records.|Ce compte pourra lire et modifier toutes les entrées.
 disconnectGoogle|Отключить Google|Відключити Google|Disconnect Google|Dissocier Google
 legacyLocal|Добавить прежние записи|Додати попередні записи|Add older records|Ajouter les anciennes données
@@ -214,6 +228,16 @@ defaultTime|Без времени задача назначена на 09:00|Б�
 more|Откройте снова для отправки остальных изменений.|Відкрийте знову для надсилання решти змін.|Reopen to send the remaining changes.|Rouvrez pour envoyer la suite.
 nodate|Без даты|Без дати|No date|Sans date
 settings|Настройки|Налаштування|Settings|Réglages
+help|Помощь|Допомога|Help|Aide
+contactDeveloper|Написать разработчику|Написати розробнику|Email the developer|Contacter le développeur
+intro|Знакомство с планером|Знайомство з планером|Planner tour|Découvrir l’agenda
+welcome|С чего начать|З чого почати|Getting started|Premiers pas
+intro_cal|Выберите день и нажмите «+», чтобы добавить задачу на эту дату.|Виберіть день і натисніть «+», щоб додати завдання на цю дату.|Pick a day and tap + to add a task for that date.|Choisissez un jour et appuyez sur « + » pour ajouter une tâche à cette date.
+intro_work|Задайте график и отмечайте отработанные смены, чтобы видеть заработок.|Задайте графік і позначайте відпрацьовані зміни, щоб бачити заробіток.|Set your schedule and log completed shifts to track your earnings.|Définissez vos horaires et notez les heures travaillées pour suivre vos gains.
+intro_budget|Нажмите «+» рядом с доходами или расходами, чтобы записать сумму.|Натисніть «+» біля доходів або витрат, щоб записати суму.|Tap + next to income or expenses to record an amount.|Appuyez sur « + » à côté des revenus ou des dépenses pour saisir un montant.
+introTask|Добавить первую задачу|Додати перше завдання|Add your first task|Ajouter ma première tâche
+skipIntro|Пропустить|Пропустити|Skip|Passer
+backToSettings|Вернуться в настройки|Повернутися до налаштувань|Back to settings|Retour aux réglages
 cleanup|Очистка данных|Очищення даних|Clear data|Effacer des données
 clear_balance|Очистить баланс|Очистити баланс|Clear balance|Réinitialiser le solde
 clear_tasks|Очистить задачи|Очистити завдання|Clear tasks|Effacer les tâches
