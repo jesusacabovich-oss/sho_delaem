@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Шо по делам</title>
+  <link rel="stylesheet" href="./planner/styles.css?v=week10">
+</head>
+<body>
+  <section class="privacy-page" role="main">
+    <select id="language"></select>
+    <h1></h1>
+    <div id="policy"></div>
+  </section>
+  <script type="module">
+    import { langs, supportedLanguage, translate } from './planner/i18n.js?v=week10'
+    import { privacyText } from './planner/privacy.js?v=week10'
+    const params = new URLSearchParams(location.search)
+    const picker = document.getElementById('language')
+    document.body.classList.toggle('light', params.get('theme') === 'light')
+    for (const [value, name] of Object.entries(langs)) picker.add(new Option(name, value))
+    function show(lang) {
+      picker.value = document.documentElement.lang = lang
+      picker.setAttribute('aria-label', translate(lang, 'lang'))
+      document.title = document.querySelector('h1').textContent = translate(lang, 'privacyPolicy')
+      document.getElementById('policy').innerHTML = privacyText(lang)
+    }
+    picker.onchange = () => show(picker.value)
+    show(supportedLanguage(params.get('lang'), navigator.language))
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
-import { currencySymbol, langs } from './i18n.js?v=welcome9'
+import { currencySymbol, langs } from './i18n.js?v=week10'
 import { curr, legacy } from './finance.js'
 
-const supportEmail = 'Artem.liubchenko.fr@gmail.com'
+import { supportEmail, privacyText } from './privacy.js?v=week10'
 const icons = {
   settings:
     'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M10 2h4l.5 2.5 1.7.7L18.3 4 21 6.7l-1.3 2.1.8 1.7 2.5.5v3l-2.5.5-.8 1.7 1.3 2.1-2.7 2.7-2.1-1.3-1.7.8L14 23h-4l-.5-2.5-1.7-.8L5.7 21 3 18.3l1.3-2.1-.8-1.7L1 14v-3l2.5-.5.8-1.7L3 6.7 5.7 4l2.1 1.2 1.7-.7Z',
@@ -50,6 +50,7 @@ export function settingsView({ lang, cur, light, t }) {
     <a class="settings-item flex" href="mailto:${supportEmail}">
       <span>${t('contactDeveloper')}<small>${supportEmail}</small></span>${icon('mail')}
     </a>
+    <button type="button" class="settings-item flex" id="open-privacy" data-a="privacy" aria-haspopup="dialog" aria-controls="privacy">${t('privacyPolicy')}${icon('chevron')}</button>
   </section>
   <div class="flex quotes-head"><h3>${t('ratesLast')}</h3>
    <button type="button" data-a="rates" aria-label="${t('refresh')}" title="${t('refresh')}">${icon('refresh')}</button></div>
@@ -65,6 +66,12 @@ export function settingsView({ lang, cur, light, t }) {
   </section>
   <div id="cleanup-status" role="status"></div>
  </div>`
+}
+
+export function privacyView(lang, t) {
+  return `<div class="settings-head flex"><h2 id="privacy-title">${t('privacyPolicy')}</h2>
+    <button type="button" autofocus data-a="close-privacy" aria-label="${t('close')}">${icon('close')}</button></div>
+    ${privacyText(lang)}`
 }
 
 export function welcomeView(t, icon, replay) {

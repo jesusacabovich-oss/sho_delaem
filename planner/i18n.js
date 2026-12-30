@@ -55,6 +55,10 @@ payments|Платежи|Платежі|Payments|Paiements
 planned|Обязательные платежи|Обов’язкові платежі|Required payments|Paiements obligatoires
 prev|Предыдущий месяц|Попередній місяць|Previous month|Mois précédent
 next|Следующий месяц|Наступний місяць|Next month|Mois suivant
+prevWeek|Предыдущая неделя|Попередній тиждень|Previous week|Semaine précédente
+nextWeek|Следующая неделя|Наступний тиждень|Next week|Semaine suivante
+collapseWeek|Свернуть до недели|Згорнути до тижня|Show week|Voir la semaine
+expandMonth|Показать месяц|Показати місяць|Show month|Voir le mois
 reserve|К оплате|До сплати|Due|À payer
 available|После платежей|Після платежів|After bills|Après paiements
 paid|Оплачено|Сплачено|Paid|Payé
@@ -229,6 +233,7 @@ more|Откройте снова для отправки остальных из
 nodate|Без даты|Без дати|No date|Sans date
 settings|Настройки|Налаштування|Settings|Réglages
 help|Помощь|Допомога|Help|Aide
+privacyPolicy|Политика конфиденциальности|Політика конфіденційності|Privacy policy|Politique de confidentialité
 contactDeveloper|Написать разработчику|Написати розробнику|Email the developer|Contacter le développeur
 intro|Знакомство с планером|Знайомство з планером|Planner tour|Découvrir l’agenda
 welcome|С чего начать|З чого почати|Getting started|Premiers pas

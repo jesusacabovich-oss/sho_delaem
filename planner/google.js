@@ -1,4 +1,4 @@
-import { supportedLanguage, translate } from './i18n.js?v=welcome9'
+import { supportedLanguage, translate } from './i18n.js?v=week10'
 
 const code = location.hash.slice(1)
 const params = new URLSearchParams(location.search)
@@ -10,6 +10,9 @@ const info = document.getElementById('info')
 document.documentElement.lang = lang
 document.body.classList.toggle('light', params.get('theme') === 'light')
 document.title = document.getElementById('heading').textContent = t('connectGoogle')
+const policy = document.querySelector('.policy-link')
+policy.textContent = t('privacyPolicy')
+policy.href = `./privacy.html?lang=${lang}&theme=${document.body.classList.contains('light') ? 'light' : 'dark'}`
 
 async function prepareLink() {
   info.textContent = t('googleHint')

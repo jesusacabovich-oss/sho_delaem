@@ -1,6 +1,7 @@
 import { changeSchedule, schedule, upcomingSeries } from './recurrence.js?v=work2'
 import { openSeries, seriesButton } from './series.js?v=budget6'
-import { changeAbsence, dayType, monthSchedule, shiftFor, validRotation } from './rotations.js?v=work2'
+import { changeAbsence, dayType, shiftFor, validRotation } from './rotations.js?v=work2'
+import { calendarDays, calendarMonth, moveCalendar } from './calendar.js?v=week10'
 import { openAbsence, openRotation, rotationPanel } from './rotation-form.js?v=locale7'
 import { frequencyLabel, scheduleFields, wireSchedule } from './schedule-form.js'
 import { calendarShareButton, openPlanShare } from './share.js?v=agenda5'
@@ -13,11 +14,10 @@ import {
   validateSnapshot,
   saveRevision,
 } from './storage.js?v=work2'
-import { currencySymbol, formatMoney, langs, supportedLanguage, translate } from './i18n.js?v=welcome9'
+import { currencySymbol, formatMoney, langs, supportedLanguage, translate } from './i18n.js?v=week10'
 import { clearBalance, clearTasks, clearWork, restoreTasks } from './cleanup.js'
 import {
   curr,
-  iso,
   today,
   validDate,
   elapsed,
@@ -29,7 +29,7 @@ import {
   combinedBalance,
 } from './finance.js'
 import { createRateStore } from './rates.js'
-import { settingsButton, settingsView, ratesView, welcomeView } from './settings.js?v=welcome9'
+import { settingsButton, settingsView, ratesView, welcomeView, privacyView } from './settings.js?v=week10'
 const $ = (i) => document.getElementById(i),
   esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   tg = window.Telegram?.WebApp
@@ -37,6 +37,8 @@ const telegramMode = !!(window.telegramLoginUrl && tg?.initData && tg.initDataUn
 const deviceSuffix = telegramMode ? '.tg.' + tg.initDataUnsafe.user.id : ''
 const localKeys = storageKeys(deviceSuffix)
 const welcomeKey = 'planner.welcome.v1' + deviceSuffix
+const weekKey = 'planner.week.v1' + deviceSuffix
+let weekly = read(weekKey, false) === true
 function hasLocalPlanner(keys) {
   try {
     return Object.values(keys).some((key) => localStorage.getItem(key) !== null)
@@ -115,52 +117,43 @@ function stat(key, amount) {
 function calendar() {
   // Opening the planner on today must not overwrite the saved accounting period.
   const month = sel.slice(0, 7)
-  const ledger = monthlyLedger(book, month, cur, 'cal')
-  const d = new Date(sel + 'T12:00'),
-    y = d.getFullYear(),
-    m = d.getMonth(),
-    now = today()
-  const incoming = plans(true)
-  const received = new Set(incoming.map((x) => x.payment))
-  const { shifts: planned, absences, paydays } = monthSchedule(book, month, cur)
-  const recorded = ledger.rows.filter((x) => x.minutes > 0)
-  const shifts = recorded.concat(planned)
+  const now = today()
+  const { dates, padding } = calendarDays(sel, weekly)
+  const first = dates[0],
+    last = dates.at(-1)
+  const months = [...new Set([first.slice(0, 7), last.slice(0, 7)])]
+  const visible = months.map((key) => calendarMonth(book, key, cur))
+  const { ledger, bills, planned, recorded, absences, paydays, receipts, payments } =
+    visible[months.indexOf(month)]
+  const title =
+    months.length === 1
+      ? fmt(sel, { month: 'long', year: 'numeric' })
+      : fmt(first, { month: 'short', year: first.slice(0, 4) === last.slice(0, 4) ? undefined : 'numeric' }) +
+        ' – ' +
+        fmt(last, { month: 'short', year: 'numeric' })
   const restDay = book.rotations?.some((r) => r.cur === cur && dayType(r, sel) === 'rest')
-  const dayShifts = shifts
+  const dayShifts = recorded
+    .concat(planned)
     .filter((x) => x.date === sel)
     .sort((a, b) => (a.from || '99:99').localeCompare(b.from || '99:99'))
   const dayAbsences = absences.filter((x) => x.date === sel)
   const dayPaydays = paydays.filter((x) => x.due === sel)
-  const credited = shifts
-    .filter((x) => x.credited)
-    .map((x) => ({ ...x, due: x.date, amount: wage(x), paid: true }))
-  const receipts = incoming.concat(
-    credited,
-    book.rows
-      .filter((r) => r.amount > 0 && r.cur === cur && r.date.startsWith(month) && !received.has(r))
-      .map((r) => ({ ...r, due: r.date, paid: true })),
-  )
   const dayIncome = receipts.filter((x) => x.due === sel)
-  const bills = plans()
-  const settled = new Set(bills.map((x) => x.payment))
-  const payments = bills.concat(
-    book.rows
-      .filter((r) => r.amount < 0 && r.cur === cur && r.date.startsWith(month) && !settled.has(r))
-      .map((r) => ({ ...r, amount: -r.amount, due: r.date, paid: true })),
-  )
   const dayTasks = tasks
     .filter((x) => x.date === sel)
     .sort((a, b) => (a.time || '09:00').localeCompare(b.time || '09:00'))
   const dayBills = payments.filter((x) => x.due === sel)
+  const pins = (key, field = 'date') => new Set(visible.flatMap((m) => m[key].map((x) => x[field])))
+  const away = pins('absences')
   const categories = [
     ['blue', 'tasks', new Set(tasks.map((x) => x.date))],
     // Both shift states can occur on one date, but share a single legend entry.
-    ['shift-pin planned-pin', 'plannedShift', new Set(planned.map((x) => x.date)), null],
-    ['shift-pin', 'recordedShift', new Set(recorded.map((x) => x.date)), 'shifts'],
-    ['outflow', 'payments', new Set(payments.map((x) => x.due))],
-    ['inflow', 'income', new Set([...receipts, ...paydays].map((x) => x.due))],
+    ['shift-pin planned-pin', 'plannedShift', pins('planned'), null],
+    ['shift-pin', 'recordedShift', pins('recorded'), 'shifts'],
+    ['outflow', 'payments', pins('payments', 'due')],
+    ['inflow', 'income', new Set([...pins('receipts', 'due'), ...pins('paydays', 'due')])],
   ]
-  if (absences.length) categories.push(['absence-pin', 'absences', new Set(absences.map((x) => x.date))])
+  if (dates.some((day) => away.has(day))) categories.push(['absence-pin', 'absences', away])
   const marker = (k) => '<i class="pin ' + k + '"></i>'
   const legend = categories
     .map(([color, key, , caption = key]) => (caption ? `<small>${marker(color)}${t(caption)}</small>` : ''))
@@ -170,9 +163,9 @@ function calendar() {
       { length: 7 },
       (_, i) =>
         '<small>' + new Date(2024, 0, i + 1).toLocaleDateString(lang, { weekday: 'short' }) + '</small>',
-    ).join('') + '<i></i>'.repeat((new Date(y, m, 1).getDay() + 6) % 7)
-  for (let j = 1; j <= new Date(y, m + 1, 0).getDate(); j++) {
-    const dt = iso(new Date(y, m, j))
+    ).join('') + '<i></i>'.repeat(padding)
+  for (const dt of dates) {
+    const j = Number(dt.slice(-2))
     const events = categories.filter(([, , dates]) => dates.has(dt))
     const label = [fmt(dt), ...events.map(([, key]) => t(key))].join(', ')
     cells += `<button data-a="day:${dt}" class="${dt === sel ? 'pick' : ''} ${dt === now ? 'now' : ''}" aria-pressed="${dt === sel}" aria-label="${label}">${j}<span class="pins">${events.map(([color]) => marker(color)).join('')}</span></button>`
@@ -183,8 +176,14 @@ function calendar() {
     : selectedDay({ dayTasks, dayShifts, dayAbsences, dayPaydays, dayIncome, dayBills, restDay })
   return `${monthSummary(ledger, bills, month)}
  <div class="cols agenda"><section>
- <div class="flex"><button aria-label="${t('prev')}" data-a="prev">‹</button><h2>${fmt(sel, { month: 'long', year: 'numeric' })}</h2><button aria-label="${t('next')}" data-a="next">›</button></div>
- <div class="grid">${cells}</div>
+ <div class="flex calendar-period">
+   <button aria-label="${t(weekly ? 'prevWeek' : 'prev')}" data-a="prev">‹</button>
+   <h2><button class="calendar-mode" type="button" data-a="calendar-mode" aria-controls="calendar-days" aria-expanded="${!weekly}">
+     ${title}<span>${t(weekly ? 'expandMonth' : 'collapseWeek')}<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></span>
+   </button></h2>
+   <button aria-label="${t(weekly ? 'nextWeek' : 'next')}" data-a="next">›</button>
+ </div>
+ <div id="calendar-days" class="grid">${cells}</div>
  <div class="flex wrap legend">${legend}</div>
  <div class="calendar-actions">
    <button type="button" class="calendar-share" data-a="task-list" aria-controls="calendar-content">${toggle}</button>
@@ -538,10 +537,9 @@ function financeView(ledger) {
       .join('') || '<div class="empty">' + t('empty') + '</div>') + jumpView(periods)
   if (work) {
     const hours = `<section><div class="flex"><h2>${t('workedHours')}</h2>${icon('work')}</div><div class="value">${duration(mins)}</div><small>${t('pay')} · ${money(pay)}</small>${btn('shift', '＋ ' + t('shift'), 'primary full')}</section>`
-    return (
-      rotationPanel({ book, month, cur, t, fmt, btn, esc, duration }) +
-      `<div class="cols"><section><h2>${t('history')}</h2>${history}</section>${hours}</div>`
-    )
+    const rotations = rotationPanel({ book, month, cur, t, fmt, btn, esc, duration })
+    return `<div class="cols work-layout"><div class="stack">${hours}${rotations}</div>
+       <section class="work-history"><h2>${t('history')}</h2>${history}</section></div>`
   }
   return budgetView(ledger, history)
 }
@@ -670,13 +668,13 @@ function renderSettings() {
 }
 
 const backButton = tg?.isVersionAtLeast?.('6.1') ? tg.BackButton : null
-function openWelcome(replay) {
-  const dialog = $('welcome')
-  dialog.innerHTML = welcomeView(t, icon, replay)
+function openHelp(dialog, html, returnTo) {
+  dialog.innerHTML = html
   dialog.returnValue = ''
   dialog.showModal()
+  dialog.scrollTop = 0
   const dismiss = () => dialog.close()
-  if (replay) backButton?.offClick(closeSettings)
+  if (returnTo) backButton?.offClick(closeSettings)
   backButton?.onClick(dismiss)
   backButton?.show()
   dialog.addEventListener(
@@ -685,13 +683,16 @@ function openWelcome(replay) {
       backButton?.offClick(dismiss)
       if ($('settings').open) {
         backButton?.onClick(closeSettings)
-        $('open-intro')?.focus({ preventScroll: true })
+        $(returnTo)?.focus({ preventScroll: true })
       } else backButton?.hide()
-      if (!replay && dialog.returnValue === 'task') form('new')
+      if (!returnTo && dialog.returnValue === 'task') form('new')
       dialog.replaceChildren()
     },
     { once: true },
   )
+}
+function openWelcome(replay) {
+  openHelp($('welcome'), welcomeView(t, icon, replay), replay ? 'open-intro' : null)
   // Keep the tour out of synced planner data, even when a cloud account is active.
   try {
     localStorage.setItem(welcomeKey, 'true')
@@ -1391,6 +1392,8 @@ document.addEventListener('click', (e) => {
     return openPlanShare({ dialog: $('modal'), tasks, anchor: sel, lang, t, tg, backButton })
   if (a === 'settings') return openSettings()
   if (a === 'intro') return openWelcome(true)
+  if (a === 'privacy') return openHelp($('privacy'), privacyView(lang, t), 'open-privacy')
+  if (a === 'close-privacy') return $('privacy').close()
   if (a === 'close-settings') return closeSettings()
   if (a === 'rates') return rates.load(true)
   if (a === 'jump') {
@@ -1432,6 +1435,15 @@ document.addEventListener('click', (e) => {
     return
   }
   if (a === 'filter') taskFilter = v
+  if (a === 'calendar-mode') {
+    weekly = !weekly
+    try {
+      localStorage.setItem(weekKey, JSON.stringify(weekly))
+    } catch {}
+    render()
+    document.querySelector('.calendar-mode').focus({ preventScroll: true })
+    return
+  }
   if (a === 'day') {
     taskFilter = ''
     sel = v
@@ -1441,10 +1453,7 @@ document.addEventListener('click', (e) => {
   if (['prev', 'next'].includes(a)) {
     taskFilter = ''
     folded = false
-    let d = new Date(sel + 'T12:00')
-    d.setDate(1)
-    d.setMonth(d.getMonth() + (a === 'prev' ? -1 : 1))
-    sel = iso(d)
+    sel = moveCalendar(sel, weekly, a === 'prev' ? -1 : 1)
     month = sel.slice(0, 7)
   }
   if (a === 'frequency') return editFrequency(id, b.dataset.a.split(':')[2])
@@ -1633,7 +1642,15 @@ function accept(d) {
     delayed = d
     return
   }
-  if (dirty) return syncState('conflict')
+  if (dirty) {
+    // Two devices can confirm the same reminder concurrently. Only the exact
+    // next revision with the full draft payload is an acknowledgement.
+    if (d.rev !== rev + 1 || d.payload !== JSON.stringify(snapshot())) return syncState('conflict')
+    rev = d.rev
+    dirty = false
+    draftStore.removeItem(draftKey())
+    return syncState('online')
+  }
   try {
     loadView(JSON.parse(d.payload))
     rev = d.rev

@@ -51,7 +51,13 @@ const firebaseStub = {
   }
   return ()=>{}
  }
- export const runTransaction=(_,work)=>work({get:docSnap,set:(ref,value)=>window.testDocument=value})
+ export const runTransaction=(_,work)=>work({get:docSnap,set:(ref,value)=>{
+   if(window.concurrentCommit) {
+     window.testRemote(window.concurrentCommit(value))
+     throw Error('concurrent write')
+   }
+   window.testDocument=value
+ }})
  export const serverTimestamp=()=>123,setDoc=async()=>{}
  `,
 }
@@ -104,7 +110,10 @@ async function run(browser, telegram, scenario) {
       }
       return route.fulfill({ json: { token: 'test', uid: 'tg-42-99' } })
     }
-    if (url.pathname === '/planner.html' || /^\/planner\/[\w-]+\.(js|css)$/.test(url.pathname))
+    if (
+      ['/planner.html', '/privacy.html'].includes(url.pathname) ||
+      /^\/planner\/[\w-]+\.(js|css)$/.test(url.pathname)
+    )
       return route.fulfill({ path: path.join(root, url.pathname) })
     return route.abort()
   })
@@ -461,6 +470,12 @@ async function run(browser, telegram, scenario) {
     headless: true,
   })
   try {
+    if (process.argv.length === 2 || process.argv.includes('--week')) {
+      for (const telegram of [false, true]) await run(browser, telegram, require('./check-week.cjs'))
+      await run(browser, true, { check: require('./check-week.cjs').checkConcurrency })
+      console.log('PASS Month and week, work summary, privacy in local and Telegram modes')
+      if (process.argv.includes('--week')) return
+    }
     if (process.argv.length === 2 || process.argv.includes('--welcome')) {
       await require('./check-welcome.cjs')(browser, run)
       console.log('PASS First launch, help, Telegram back and localized Google linking')

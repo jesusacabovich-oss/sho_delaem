@@ -621,6 +621,40 @@ header button svg {
 .agenda h2:first-letter {
   text-transform: uppercase;
 }
+.calendar-period {
+  gap: 5px;
+}
+.calendar-period > button {
+  min-width: 40px;
+  min-height: 44px;
+}
+.calendar-mode {
+  padding: 2px 4px;
+  background: none;
+  line-height: 1.24;
+  letter-spacing: inherit;
+}
+.calendar-mode::first-letter {
+  text-transform: uppercase;
+}
+.calendar-mode span {
+  margin-top: 4px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.calendar-mode svg {
+  width: 15px;
+  height: 15px;
+}
+.calendar-mode[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
 .calendar-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1100,6 +1134,7 @@ body.light .agenda .pick {
   margin-bottom: 16px;
 }
 #settings,
+#privacy,
 .series-dialog {
   width: min(440px, calc(100% - 24px));
   padding: 0;
@@ -1120,6 +1155,48 @@ body:has(dialog[open]) {
 }
 .settings-head h2 {
   font-size: 24px;
+}
+#privacy {
+  width: min(620px, calc(100% - 24px));
+}
+#privacy h2 {
+  font-size: 20px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#privacy .settings-head button {
+  flex: none;
+}
+.privacy-page {
+  width: min(680px, calc(100% - 24px));
+  margin: 20px auto;
+}
+.privacy-page h1 {
+  font-size: clamp(22px, 5vw, 32px);
+  margin-top: 20px;
+}
+#privacy .privacy-text {
+  padding: 0 22px 24px;
+}
+.privacy-text {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.privacy-text h3 {
+  font-size: 16px;
+  margin: 22px 0 6px;
+}
+.privacy-text p {
+  color: color-mix(in srgb, var(--text) 80%, var(--muted));
+}
+.privacy-text a, .policy-link {
+  display: inline-block;
+  color: var(--blue);
+  padding: 12px 0;
+}
+.policy-link {
+  font-size: 14px;
+  padding-bottom: 0;
 }
 .settings-head button {
   border-radius: 50%;
@@ -1474,8 +1551,13 @@ body:has(dialog[open]) {
 }
 
 /* Work rotations */
-.rotation-panel {
-  margin-bottom: 14px;
+.work-layout > .stack {
+  min-width: 0;
+}
+@media (min-width: 1021px) {
+  .work-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
 }
 .rotation-panel h2 {
   font-size: 19px;
