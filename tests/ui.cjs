@@ -17,6 +17,7 @@ const fixture = {
   plans: [],
 }
 const snapshot = {
+  botConsent: { version: '2026-12-30', enabled: true, at: '2026-12-30T12:00:00Z' },
   tasks: [],
   pending: [],
   lastBatch: [],
@@ -111,7 +112,7 @@ async function run(browser, telegram, scenario) {
       return route.fulfill({ json: { token: 'test', uid: 'tg-42-99' } })
     }
     if (
-      ['/planner.html', '/privacy.html'].includes(url.pathname) ||
+      ['/planner.html', '/privacy.html', '/terms.html'].includes(url.pathname) ||
       /^\/planner\/[\w-]+\.(js|css)$/.test(url.pathname)
     )
       return route.fulfill({ path: path.join(root, url.pathname) })
@@ -136,6 +137,9 @@ async function run(browser, telegram, scenario) {
     },
   )
   await page.goto(origin + 'planner.html')
+  if (scenario?.before) await scenario.before(page)
+  await page.check('#accept-terms')
+  await page.click('#consent button')
   const click = (a) => page.click('[data-a="' + a + '"]')
   const open = () => click('settings')
   const close = () => click('close-settings')
@@ -470,6 +474,11 @@ async function run(browser, telegram, scenario) {
     headless: true,
   })
   try {
+    if (process.argv.length === 2 || process.argv.includes('--rights')) {
+      await run(browser, true, require('./check-rights.cjs'))
+      console.log('PASS Terms, consent, encrypted device history, copy, erasure request and cancellation')
+      if (process.argv.includes('--rights')) return
+    }
     if (process.argv.length === 2 || process.argv.includes('--week')) {
       for (const telegram of [false, true]) await run(browser, telegram, require('./check-week.cjs'))
       await run(browser, true, { check: require('./check-week.cjs').checkConcurrency })

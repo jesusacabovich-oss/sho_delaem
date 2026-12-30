@@ -112,6 +112,8 @@ async function run(browser) {
     { tasks, book },
   )
   await sender.goto(site + 'planner.html?tgWebAppData=secret#not-public')
+  await sender.check('#accept-terms')
+  await sender.click('#consent button')
   await sender.waitForSelector('[data-a="nav:cal"].active')
   await sender.click('[data-a="day:2026-03-09"]')
   await shot(sender, 'share-calendar')

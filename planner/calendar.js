@@ -1,5 +1,5 @@
 import { iso, monthlyLedger, monthlyPlans, wage } from './finance.js'
-import { monthSchedule } from './rotations.js?v=work2'
+import { monthSchedule } from './rotations.js?v=rights11'
 
 // Local noon and calendar-day arithmetic keep week boundaries stable across clock changes.
 export function calendarDays(selected, weekly) {

@@ -1,6 +1,6 @@
-import { editableDay, monthSchedule, payKinds, previewDays, validRotation } from './rotations.js?v=work2'
+import { editableDay, monthSchedule, payKinds, previewDays, validRotation } from './rotations.js?v=rights11'
 import { today } from './finance.js'
-import { currencySymbol } from './i18n.js?v=locale7'
+import { currencySymbol } from './i18n.js?v=rights11'
 
 const cycles = ['5/2', '2/2', '3/3', '1/3', '4/2']
 const hours = (r) => r.from + '–' + r.to + (r.from >= r.to ? ' (+1)' : '')
@@ -117,7 +117,7 @@ export function openRotation({ dialog, rule, t, fmt, esc, save, backButton }) {
     const night = draft.to && draft.from >= draft.to
     preview.innerHTML = days.length
       ? `
-     <div class="rotation-key"><span>${t('workDays')}</span><span>${t('restDays')}</span>${days.some((d) => d.type === 'off' || d.type === 'sick') ? '<span class="absence-key">' + t('absences') + '</span>' : ''}${night ? '<span>+1 · ' + t('night') + '</span>' : ''}</div>
+     <div class="rotation-key"><span>${t('workDays')}</span><span>${t('restDays')}</span>${days.some((d) => d.type === 'off') ? '<span class="absence-key">' + t('absences') + '</span>' : ''}${night ? '<span>+1 · ' + t('night') + '</span>' : ''}</div>
      <div class="rotation-grid">${days
        .map(
          ({
@@ -162,10 +162,6 @@ export function openAbsence({ dialog, rule, date, rows, t, esc, save, backButton
     <h2 id="rotation-title">${t('absenceTitle')}</h2>
     <small class="schedule-name">${esc(rule.name)} · ${hours(rule)}</small>
     <label>${t('date')}<input type="date" name="date" required min="${rule.date}" value="${date}"></label>
-    <div class="tabs rotation-cycles">
-      <button type="button" data-kind="off">${t('off')}</button>
-      <button type="button" data-kind="sick">${t('sick')}</button>
-    </div>
     <small class="rotation-hint" role="status"></small>
     <button class="link" type="button" id="restore-shift">${t('restoreShift')}</button>
     <div class="flex"><button type="button" class="link" data-a="close">${t('cancel')}</button><button class="primary">${t('save')}</button></div>
@@ -173,31 +169,22 @@ export function openAbsence({ dialog, rule, date, rows, t, esc, save, backButton
   const form = dialog.querySelector('form')
   const field = form.elements.date
   const restore = form.querySelector('#restore-shift')
-  const buttons = form.querySelectorAll('[data-kind]')
-  let choice
-  function choose(kind) {
-    choice = kind
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.kind === choice))
-  }
   function refresh() {
     const type = editableDay(rule, field.value, rows)
     const locked = !type || type === 'recorded'
     form.querySelector('.primary').disabled = locked
-    for (const button of buttons) button.disabled = locked
     restore.hidden = locked || type === 'work'
-    choose(type === 'sick' ? 'sick' : 'off')
     form.querySelector('[role=status]').textContent = t(
       !type ? 'notScheduled' : locked ? 'alreadyWorked' : 'absenceHint',
     )
   }
-  for (const button of buttons) button.onclick = () => choose(button.dataset.kind)
   field.oninput = field.onchange = refresh
   restore.onclick = () => {
     if (save(field.value, 'work')) dialog.close()
   }
   form.onsubmit = (e) => {
     e.preventDefault()
-    if (save(field.value, choice)) dialog.close()
+    if (save(field.value, 'off')) dialog.close()
   }
   refresh()
   showDialog(dialog, backButton)

@@ -1,7 +1,7 @@
-import { currencySymbol, langs } from './i18n.js?v=week10'
+import { currencySymbol, langs } from './i18n.js?v=rights11'
 import { curr, legacy } from './finance.js'
 
-import { supportEmail, privacyText } from './privacy.js?v=week10'
+import { supportEmail, privacyText, termsText } from './privacy.js?v=rights11'
 const icons = {
   settings:
     'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M10 2h4l.5 2.5 1.7.7L18.3 4 21 6.7l-1.3 2.1.8 1.7 2.5.5v3l-2.5.5-.8 1.7 1.3 2.1-2.7 2.7-2.1-1.3-1.7.8L14 23h-4l-.5-2.5-1.7-.8L5.7 21 3 18.3l1.3-2.1-.8-1.7L1 14v-3l2.5-.5.8-1.7L3 6.7 5.7 4l2.1 1.2 1.7-.7Z',
@@ -34,6 +34,7 @@ export function settingsView({ lang, cur, light, t }) {
    <div class="account-identity"><span class="avatar">${icon('account')}</span><div id="account-status" role="status"></div></div>
    <div id="account"></div>
    <div id="reminders"></div>
+   <div id="bot-choice"></div>
   </section>
   <h3>${t('appearance')}</h3>
   <section>
@@ -51,6 +52,13 @@ export function settingsView({ lang, cur, light, t }) {
       <span>${t('contactDeveloper')}<small>${supportEmail}</small></span>${icon('mail')}
     </a>
     <button type="button" class="settings-item flex" id="open-privacy" data-a="privacy" aria-haspopup="dialog" aria-controls="privacy">${t('privacyPolicy')}${icon('chevron')}</button>
+    <button type="button" class="settings-item flex" id="open-terms" data-a="terms" aria-haspopup="dialog" aria-controls="privacy">${t('terms')}${icon('chevron')}</button>
+  </section>
+  <h3 id="rights-title">${t('dataRights')}</h3>
+  <section id="rights" aria-labelledby="rights-title">
+    <button type="button" class="settings-item flex" data-a="download"><span>${t('downloadData')}<small>${t('downloadHint')}</small></span>${icon('chevron')}</button>
+    <details id="device-history" hidden><summary>${t('deviceHistory')}</summary><small>${t('historyHint')}</small><div id="copy-actions"></div></details>
+    <button type="button" class="settings-item flex" id="open-erase" data-a="erase" aria-haspopup="dialog" aria-controls="privacy">${t('requestErase')}${icon('chevron')}</button>
   </section>
   <div class="flex quotes-head"><h3>${t('ratesLast')}</h3>
    <button type="button" data-a="rates" aria-label="${t('refresh')}" title="${t('refresh')}">${icon('refresh')}</button></div>
@@ -68,10 +76,29 @@ export function settingsView({ lang, cur, light, t }) {
  </div>`
 }
 
-export function privacyView(lang, t) {
-  return `<div class="settings-head flex"><h2 id="privacy-title">${t('privacyPolicy')}</h2>
+export function privacyView(lang, t, action, canRequest, request) {
+  const mail =
+    'mailto:' +
+    supportEmail +
+    '?subject=' +
+    encodeURIComponent(t('requestErase')) +
+    '&body=' +
+    encodeURIComponent(t('eraseBody') + (request ? '\n' + t('eraseRef') + ' ' + request.id : ''))
+  const title = { privacy: 'privacyPolicy', terms: 'terms', erase: 'requestErase' }[action]
+  const content =
+    action === 'erase'
+      ? `<article class="privacy-text erase-request"><p>${t('eraseHint')}</p>
+        ${canRequest ? '<p>' + t('eraseExplain') + '</p>' : ''}
+        ${request ? '<strong>' + t('eraseRef') + '</strong><code>' + request.id + '</code>' : ''}
+        ${!canRequest || request ? '<a href="' + mail + '">' + t('openMail') + '</a>' : ''}
+        <small>${supportEmail}</small>
+        ${canRequest ? '<button class="full" data-a="erase-action">' + t(request ? 'eraseCancel' : 'eraseRegister') + '</button>' : ''}</article>`
+      : action === 'terms'
+        ? termsText(lang)
+        : privacyText(lang)
+  return `<div class="settings-head flex"><h2 id="privacy-title">${t(title)}</h2>
     <button type="button" autofocus data-a="close-privacy" aria-label="${t('close')}">${icon('close')}</button></div>
-    ${privacyText(lang)}`
+    ${content}`
 }
 
 export function welcomeView(t, icon, replay) {

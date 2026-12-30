@@ -98,7 +98,7 @@ async function check(page, cloud) {
     const label = await page.innerText('#open-privacy')
     await click('privacy')
     assert.equal(await page.innerText('#privacy-title'), label)
-    assert.equal(await page.locator('#privacy h3').count(), 7)
+    assert.equal(await page.locator('#privacy h3').count(), 14)
     assert.match(await page.innerText('#privacy'), /Firestore/)
     if (i === 0) await shot('privacy')
     await page.setViewportSize({ width: 320, height: 640 })
@@ -121,7 +121,7 @@ async function check(page, cloud) {
   assert.ok(await page.isVisible('body.light'))
   await page.selectOption('#language', 'ru')
   assert.equal(await page.title(), 'Политика конфиденциальности')
-  assert.equal(await page.locator('article h3').count(), 7)
+  assert.equal(await page.locator('article h3').count(), 14)
   assert.equal(await page.locator('article a').getAttribute('href'), 'mailto:Artem.liubchenko.fr@gmail.com')
 }
 async function checkConcurrency(page) {

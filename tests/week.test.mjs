@@ -64,7 +64,7 @@ test('privacy and calendar actions have translations for each supported language
     for (const key of ['prevWeek', 'nextWeek', 'expandMonth', 'collapseWeek', 'privacyPolicy'])
       assert.ok(translate(lang, key))
     const text = privacyText(lang)
-    assert.equal(text.match(/<h3>/g).length, 7)
+    assert.equal(text.match(/<h3>/g).length, 14)
     for (const word of [
       'Telegram',
       'Firestore',

@@ -1,8 +1,23 @@
 import { changeSchedule, schedule, upcomingSeries } from './recurrence.js?v=work2'
 import { openSeries, seriesButton } from './series.js?v=budget6'
-import { changeAbsence, dayType, shiftFor, validRotation } from './rotations.js?v=work2'
-import { calendarDays, calendarMonth, moveCalendar } from './calendar.js?v=week10'
-import { openAbsence, openRotation, rotationPanel } from './rotation-form.js?v=locale7'
+import { changeAbsence, dayType, shiftFor, validRotation, neutralBook } from './rotations.js?v=rights11'
+import {
+  downloadCopy,
+  saveFile,
+  reminderPermission,
+  reminderDecision,
+  cancellationsOnly,
+  erasureRequest,
+  validErasure,
+} from './rights.js?v=rights11'
+import {
+  enableHistory,
+  disableHistory,
+  history as deviceHistory,
+  readHistory,
+} from './device-copy.js?v=rights11'
+import { calendarDays, calendarMonth, moveCalendar } from './calendar.js?v=rights11'
+import { openAbsence, openRotation, rotationPanel } from './rotation-form.js?v=rights11'
 import { frequencyLabel, scheduleFields, wireSchedule } from './schedule-form.js'
 import { calendarShareButton, openPlanShare } from './share.js?v=agenda5'
 import { clockText, reminderChange, sameReminder } from './task-time.js'
@@ -13,8 +28,8 @@ import {
   countData,
   validateSnapshot,
   saveRevision,
-} from './storage.js?v=work2'
-import { currencySymbol, formatMoney, langs, supportedLanguage, translate } from './i18n.js?v=week10'
+} from './storage.js?v=rights11'
+import { currencySymbol, formatMoney, langs, supportedLanguage, translate } from './i18n.js?v=rights11'
 import { clearBalance, clearTasks, clearWork, restoreTasks } from './cleanup.js'
 import {
   curr,
@@ -29,7 +44,7 @@ import {
   combinedBalance,
 } from './finance.js'
 import { createRateStore } from './rates.js'
-import { settingsButton, settingsView, ratesView, welcomeView, privacyView } from './settings.js?v=week10'
+import { settingsButton, settingsView, ratesView, welcomeView, privacyView } from './settings.js?v=rights11'
 const $ = (i) => document.getElementById(i),
   esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   tg = window.Telegram?.WebApp
@@ -50,12 +65,18 @@ function hasLocalPlanner(keys) {
 const guest = (old = false) => {
   const keys = old ? storageKeys() : localKeys
   const data = readDevice(keys)
+  data.book = neutralBook(data.book)
   if (!old && !hasLocalPlanner(keys)) {
-    data.lang = supportedLanguage(tg?.initDataUnsafe?.user?.language_code, navigator.language)
+    data.lang = supportedLanguage(
+      read('planner.terms.v1' + deviceSuffix, {})?.lang,
+      tg?.initDataUnsafe?.user?.language_code,
+      navigator.language,
+    )
   }
   return data
 }
 let { lang, cur, light, month, tasks, pending, lastBatch, pendingZone, book } = guest()
+let botConsent, erasure
 let page = 'cal',
   taskFilter = '',
   sel = today()
@@ -92,7 +113,8 @@ function save(id) {
   if (botState === 'botFail') botState = ''
   pending = pending.filter((x) => x.id !== id)
   const task = tasks.find((x) => x.id === id)
-  pending.push(task ? reminderChange(task) : { id, remove: true })
+  if (!botAccount() || botConsent?.enabled || !task)
+    pending.push(task ? reminderChange(task) : { id, remove: true })
   lastBatch = lastBatch.filter((x) => x.id !== id)
   persist()
 }
@@ -837,6 +859,9 @@ function previewCleanup(action) {
 // erase new entries made on another device while the confirmation was open.
 async function commitCleanup(patch) {
   const next = { ...snapshot(), ...patch }
+  if (botAccount() && !next.botConsent?.enabled && patch.pending) {
+    next.pending = cancellationsOnly(next.pending)
+  }
   validateSnapshot(next)
   if (!active) {
     const local = guest()
@@ -1050,7 +1075,8 @@ function form(k, id, transactionType = 'expense', planned = null) {
              <button id="clearEnd" class="link" type="button">${t('clearEnd')}</button>
            </div>
            <label>${t('note')}<textarea name="note" maxlength="500">${esc(x.note)}</textarea></label>
-           <label>${t('rem')}<select name="rem">${opts([0, 15, 60, 1440], x.remind || 0, (n) => (n ? t('before').replace('{0}', n) : t('start')))}</select></label><small id="reminderTime" aria-live="polite"></small>`
+           <label>${t('rem')}<select name="rem">${opts([0, 15, 60, 1440], x.remind || 0, (n) => (n ? t('before').replace('{0}', n) : t('start')))}</select></label><small id="reminderTime" aria-live="polite"></small>
+           ${botAccount() && !botConsent?.enabled ? '<small>' + t('botDisabled') + '</small>' : ''}`
          : shift
            ? '<label>' +
              t('type') +
@@ -1244,10 +1270,67 @@ let botSession = -1,
   botState = '',
   retryTimer,
   attempts = 0
-const autoBot = () => active && window.telegramLoginUrl && /^tg-\d+-\d+$/.test(owner)
+const botAccount = () => active && window.telegramLoginUrl && /^tg-\d+-\d+$/.test(owner)
+const autoBot = () => botAccount() && !!botConsent && (!erasure || !botConsent.enabled)
+const ownAccount = () => active && user?.uid === owner && !user?.isAnonymous
+const canChangeRights = () =>
+  ownAccount() && state === 'online' && !dirty && !busy && botState !== 'botBusy' && !delayed && !clearing
+async function changeRights(patch) {
+  if (!canChangeRights()) return alert(t('clearWait'))
+  const session = ticket
+  clearing = true
+  $('settings').inert = true
+  $('privacy').inert = true
+  try {
+    botState = ''
+    await commitCleanup(patch)
+    if (session !== ticket) return
+    render()
+    return true
+  } catch (e) {
+    if (session === ticket) {
+      report(e)
+      alert(t(e.message === 'conflict' ? 'seriesRefresh' : 'fail'))
+    }
+  } finally {
+    clearing = false
+    $('settings').inert = false
+    $('privacy').inert = false
+  }
+}
+async function setReminders(enable) {
+  if (!botAccount() || !canChangeRights() || erasure) return alert(t('clearWait'))
+  if (!confirm(t(enable ? 'botChoice' : 'botStop'))) return
+  const patch = reminderDecision(snapshot(), enable)
+  await changeRights({ ...patch, pendingZone: currentZone() })
+}
+function eraseView() {
+  const dialog = $('privacy')
+  dialog.dataset.session = String(ticket)
+  dialog.dataset.request = erasure?.id || ''
+  return privacyView(lang, t, 'erase', ownAccount(), ownAccount() ? erasure : null)
+}
+async function changeErasure() {
+  const dialog = $('privacy')
+  if (
+    !dialog.open ||
+    dialog.dataset.session !== String(ticket) ||
+    dialog.dataset.request !== (erasure?.id || '') ||
+    !canChangeRights()
+  )
+    return alert(t('clearWait'))
+  if (!confirm(t(erasure ? 'eraseCancel' : 'eraseConfirm'))) return
+  const patch =
+    !erasure && botAccount() ? { ...reminderDecision(snapshot(), false), pendingZone: currentZone() } : {}
+  patch.erasure = erasure ? undefined : erasureRequest()
+  if ((await changeRights(patch)) && dialog.open) {
+    dialog.innerHTML = eraseView()
+    dialog.scrollTop = 0
+  }
+}
 function updateReminderSync() {
   if (telegramMode && tg.isVersionAtLeast?.('6.2')) {
-    const guard = !!(active && (dirty || pending.length))
+    const guard = !!(active && (dirty || (autoBot() && pending.length)))
     if (guard !== tg.isClosingConfirmationEnabled) {
       if (guard) tg.enableClosingConfirmation?.()
       else tg.disableClosingConfirmation?.()
@@ -1264,6 +1347,7 @@ function updateReminderSync() {
   if (!dirty && !busy && state === 'online' && !botState) queueMicrotask(syncBot)
 }
 function reminderStatus() {
+  if (botAccount() && !botConsent) return ''
   if (!pending.length) return botState === 'botOK' ? '<small role="status">✓ ' + t('botOK') + '</small>' : ''
   if (!window.telegramLoginUrl && inTG) return btn('send', t('send') + ' · ' + pending.length)
   if (!autoBot()) return '<small>' + t(telegramMode ? 'botWait' : 'botLocal') + '</small>'
@@ -1288,14 +1372,14 @@ async function syncBot() {
     const rand = crypto.getRandomValues(new Uint32Array(2))
     const batch = {
       revision,
-      changes: pending,
+      changes: botConsent.enabled ? pending : cancellationsOnly(pending),
       lang,
       tz: pendingZone || currentZone(),
       requestId: (rand[0] & 0xfffff) * 4294967296 + rand[1] + 1,
     }
     const target = owner,
       idToken = await user.getIdToken()
-    if (session !== ticket || revision !== rev || dirty) return
+    if (session !== ticket || revision !== rev || dirty || !autoBot()) return
     const body = JSON.stringify({ idToken, owner: target, batch })
     const response = await fetch(window.telegramLoginUrl, {
       method: 'POST',
@@ -1333,6 +1417,7 @@ async function syncBot() {
 }
 async function transmit(retry) {
   if (window.telegramLoginUrl) return syncBot()
+  if (!confirm(t('botChoice'))) return
   if (active && dirty) return alert(t(state))
   if (!telegramMode && (!tg?.sendData || !tg.platform || tg.platform === 'unknown')) return alert(t('bot'))
   const queue = retry ? [...lastBatch, ...pending] : pending,
@@ -1392,7 +1477,12 @@ document.addEventListener('click', (e) => {
     return openPlanShare({ dialog: $('modal'), tasks, anchor: sel, lang, t, tg, backButton })
   if (a === 'settings') return openSettings()
   if (a === 'intro') return openWelcome(true)
-  if (a === 'privacy') return openHelp($('privacy'), privacyView(lang, t), 'open-privacy')
+  if (a === 'erase') return openHelp($('privacy'), eraseView(), 'open-erase')
+  if (a === 'erase-action') return changeErasure()
+  if (['privacy', 'terms'].includes(a)) return openHelp($('privacy'), privacyView(lang, t, a), 'open-' + a)
+  if (a === 'copies') return copyAction(v)
+  if (a === 'download') return downloadCopy(snapshot()).catch(() => alert(t('fail')))
+  if (a === 'reminders') return setReminders(v === 'allow')
   if (a === 'close-privacy') return $('privacy').close()
   if (a === 'close-settings') return closeSettings()
   if (a === 'rates') return rates.load(true)
@@ -1533,19 +1623,66 @@ function snapshot() {
     cur,
     light,
     month,
+    ...(botConsent ? { botConsent } : {}),
+    ...(erasure ? { erasure } : {}),
     ...(pending.length && pendingZone ? { pendingZone } : {}),
   }
 }
 function loadView(x) {
   validateSnapshot(x)
   ;({ tasks, pending = [], lastBatch = [], book, lang, cur, light } = x)
+  book = neutralBook(book)
+  botConsent = reminderPermission(x.botConsent)
+  erasure = validErasure(x.erasure)
   pendingZone = x.pendingZone || ''
   if (/^\d{4}-\d{2}$/.test(x.month)) month = x.month
   if (page !== 'cal' && !sel.startsWith(month)) sel = month + '-01'
 }
+let lastHistory = '',
+  historyRun = 0
+async function updateHistory(force = false) {
+  if (!ownAccount() || state !== 'online' || dirty || !rev) return
+  const panel = $('copy-actions')
+  const mark = [ticket, rev, Math.floor(Date.now() / 86400000)].join('/')
+  if (!force && mark === lastHistory && (!panel || panel.dataset.loaded === mark)) return
+  lastHistory = mark
+  const run = ++historyRun,
+    session = ticket
+  if (panel) panel.dataset.loaded = mark
+  try {
+    const list = await deviceHistory(owner, rev, erasure ? null : snapshot())
+    if (run !== historyRun || session !== ticket || !panel?.isConnected) return
+    panel.innerHTML = list
+      ? list
+          .map((row) => btn('copies:' + row.time, '↓ ' + new Date(row.time).toLocaleString(lang)))
+          .join('') + btn('copies:off', t('historyOff'))
+      : btn('copies:on', t('historyOn'))
+  } catch {
+    if (session === ticket && run === historyRun && panel?.isConnected) panel.textContent = t('historyError')
+  }
+}
+async function copyAction(value) {
+  if (!ownAccount() || state !== 'online' || dirty) return alert(t('clearWait'))
+  const session = ticket
+  try {
+    if (value === 'on') await enableHistory(owner)
+    else if (value === 'off') {
+      if (!confirm(t('historyOff') + '?')) return
+      await disableHistory(owner)
+    } else {
+      const copy = await readHistory(owner, Number(value))
+      if (session === ticket && ownAccount()) await saveFile(copy)
+      return
+    }
+    if (session === ticket) await updateHistory(true)
+  } catch {
+    alert(t('historyError'))
+  }
+}
 function drawStatus() {
   // Reminder delivery and the Telegram close guard must also run with settings closed.
   updateReminderSync()
+  updateHistory()
   const warning = state === 'issue' || state === 'conflict' ? state : botState === 'botFail' ? 'botFail' : ''
   $('sync-warning').innerHTML = warning ? btn('settings', t(warning) + ' ›', 'link') : ''
   if (!$('settings').open) return
@@ -1584,6 +1721,21 @@ function drawStatus() {
   const markup = actions.join('')
   if ($('account').innerHTML !== markup) $('account').innerHTML = markup
   $('reminders').innerHTML = reminderStatus()
+  $('device-history').hidden = !ownAccount()
+  $('open-erase').firstChild.textContent = ownAccount() && erasure ? t('erasePending') : t('requestErase')
+  const choice =
+    botAccount() && ownAccount() && !erasure
+      ? botConsent?.enabled
+        ? btn('reminders:stop', t('botOptOut'))
+        : '<small>' +
+          t('botChoice') +
+          '</small>' +
+          btn('reminders:allow', t('botOptIn')) +
+          (!botConsent && (tasks.length || pending.length || lastBatch.length)
+            ? '<br>' + btn('reminders:stop', t('stopOld'))
+            : '')
+      : ''
+  if ($('bot-choice').innerHTML !== choice) $('bot-choice').innerHTML = choice
 }
 function syncState(s) {
   state = s
@@ -1661,6 +1813,7 @@ function accept(d) {
   }
 }
 function suspend() {
+  $('privacy').close()
   ticket++
   stopWatch?.()
   stopDevice?.()
@@ -1979,7 +2132,7 @@ async function accountAction(a) {
         pending,
       )
       lastBatch = merge(g.lastBatch, lastBatch)
-      if (autoBot()) {
+      if (botAccount() && botConsent?.enabled) {
         pendingZone = currentZone()
         pending = merge(pending, g.tasks.filter((x) => !existing.has(x.id)).map(reminderChange))
       }

@@ -4,6 +4,7 @@ import { monthlyLedger } from '../planner/finance.js'
 import { countData, validateSnapshot } from '../planner/storage.js'
 import {
   dayType,
+  neutralBook,
   previewDays,
   validRotation,
   plannedShifts,
@@ -93,12 +94,19 @@ test('sync accepts old books, counts schedules and rejects invalid definitions',
   validateSnapshot(data)
 })
 
-test('one-off time off and sick leave preserve the cycle and can be reverted per schedule', () => {
+test('one-off time off and legacy entries preserve the cycle and can be reverted per schedule', () => {
   const off = changeAbsence(rule, rule.date, 'off', [])
-  const sick = changeAbsence(off, '2026-03-31', 'sick', [])
+  assert.equal(changeAbsence(off, '2026-03-31', 'sick', []), null)
+  const sick = { ...off, absences: { ...off.absences, '2026-03-31': 'sick' } }
+  assert.ok(validRotation(sick))
+  const existing = createBook(sick)
+  const clean = neutralBook(existing)
+  assert.equal(existing.rotations[0].absences['2026-03-31'], 'sick')
+  assert.deepEqual(clean, createBook(changeAbsence(off, '2026-03-31', 'off', [])))
+  assert.deepEqual(monthSchedule(clean, '2026-03', 'EUR'), monthSchedule(existing, '2026-03', 'EUR'))
   assert.equal(dayType(rule, rule.date), 'work')
   assert.equal(dayType(sick, rule.date), 'off')
-  assert.equal(dayType(sick, '2026-03-31'), 'sick')
+  assert.equal(dayType(sick, '2026-03-31'), 'off')
   assert.deepEqual(previewDays(sick).slice(2), previewDays(rule).slice(2))
   const book = createBook(sick)
   book.rotations.push({ ...rule, id: 83, name: 'Другая работа' })
@@ -109,12 +117,12 @@ test('one-off time off and sick leave preserve the cycle and can be reverted per
   )
   assert.deepEqual(
     result.absences.map((x) => x.type),
-    ['off', 'sick'],
+    ['off', 'off'],
   )
   assert.deepEqual(monthSchedule(book, '2026-03', 'USD').absences, [])
   const restored = changeAbsence(sick, rule.date, 'work', [])
   assert.equal(dayType(restored, rule.date), 'work')
-  assert.equal(dayType(restored, '2026-03-31'), 'sick')
+  assert.equal(dayType(restored, '2026-03-31'), 'off')
   assert.equal(changeAbsence(rule, '2026-04-04', 'off', []), null)
   assert.equal(changeAbsence(rule, '2026-03-29', 'sick', []), null)
   assert.equal(changeAbsence(rule, rule.date, 'invalid', []), null)
@@ -122,11 +130,11 @@ test('one-off time off and sick leave preserve the cycle and can be reverted per
 test('a sick overnight shift disappears on both sides of midnight, with no ledger changes', () => {
   const night = { ...rule, date: '2026-03-31', from: '22:00', to: '06:00', until: '2026-03-31' }
   const shift = { ...shiftFor(night, night.date, []), id: 5 }
-  const book = createBook(changeAbsence(night, night.date, 'sick', []))
+  const book = createBook({ ...night, absences: { [night.date]: 'sick' } })
   for (const period of ['2026-03', '2026-04']) assert.equal(plannedShifts(book, period, 'EUR').length, 0)
   assert.equal(monthSchedule(book, '2026-04', 'EUR').absences.length, 0)
   const rows = [{ ...shift, credited: true }]
-  assert.equal(changeAbsence(night, night.date, 'sick', rows), null)
+  assert.equal(changeAbsence(night, night.date, 'off', rows), null)
   assert.equal(changeAbsence(night, night.date, 'off', [{ ...shift, rotationId: undefined }]), null)
   book.rows = rows
   assert.deepEqual(monthSchedule(book, '2026-03', 'EUR').absences, [])

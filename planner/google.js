@@ -1,4 +1,4 @@
-import { supportedLanguage, translate } from './i18n.js?v=week10'
+import { supportedLanguage, translate } from './i18n.js?v=rights11'
 
 const code = location.hash.slice(1)
 const params = new URLSearchParams(location.search)

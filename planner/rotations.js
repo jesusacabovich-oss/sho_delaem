@@ -11,6 +11,19 @@ const count = (n) => Number.isInteger(n) && n > 0 && n <= 365
 export const payKinds = ['salary', 'advance']
 const absenceType = (type) => type === 'off' || type === 'sick'
 
+// Old clients understand 'off'. Preserve every date and the original snapshot
+// while omitting the historical reason from the next save or personal copy.
+export function neutralBook(book) {
+  if (!Array.isArray(book?.rotations)) return book
+  const rotations = book.rotations.map((rule) => {
+    if (!Object.values(rule?.absences || {}).includes('sick')) return rule
+    const absences = { ...rule.absences }
+    for (const date of Object.keys(absences)) if (absences[date] === 'sick') absences[date] = 'off'
+    return { ...rule, absences }
+  })
+  return { ...book, rotations }
+}
+
 function validExtras(r) {
   if (r.absences != null) {
     if (typeof r.absences !== 'object' || Array.isArray(r.absences)) return false
@@ -51,7 +64,7 @@ function cycleDay(r, date) {
 
 export function dayType(r, date) {
   const day = cycleDay(r, date)
-  return day === 'work' ? r.absences?.[date] || day : day
+  return day === 'work' && absenceType(r.absences?.[date]) ? 'off' : day
 }
 
 // These are calendar dates only. They never create transactions or credit shifts.
@@ -101,7 +114,7 @@ export function editableDay(r, date, rows) {
 
 export function changeAbsence(r, date, type, rows) {
   const status = editableDay(r, date, rows)
-  if (!status || status === 'recorded' || (!absenceType(type) && type !== 'work')) return null
+  if (!status || status === 'recorded' || (type !== 'off' && type !== 'work')) return null
   const absences = { ...r.absences }
   if (type === 'work') delete absences[date]
   else absences[date] = type
