@@ -45,4 +45,8 @@ See [how task links are built](planner/plan-link.js), the [privacy and terms tex
 
 ## Source and licensing
 
-The repository is public. No open-source license has been declared for this code. Please contact the maintainer before reusing or distributing it.
+The original source code and tests in this repository are licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). Third-party libraries and services retain their own terms.
+
+If you modify the program and let users interact with your version over a network, prominently offer those users the corresponding source of that version at no charge. See [section 13](LICENSE#L540) for details.
+
+[Source repository](https://github.com/jesusacabovich-oss/sho_delaem) · [Local setup](docs/development.md)
